@@ -32,8 +32,9 @@ function createWindow() {
   // Carrega o index.html local
   mainWindow.loadFile('index.html')
 
+  // DevTools para diagnóstico — remover antes do release final
   // Descomenta a linha abaixo para abrir as DevTools durante desenvolvimento
-  // mainWindow.webContents.openDevTools()
+   mainWindow.webContents.openDevTools()
 
   mainWindow.on('closed', () => {
     mainWindow = null

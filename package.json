@@ -1,6 +1,6 @@
 {
   "name": "financeiro-facil",
-  "version": "4.0.2",
+  "version": "4.0.3",
   "description": "Sistema de controle financeiro pessoal (web multi-usuário)",
   "main": "main.js",
   "scripts": {
@@ -23,6 +23,7 @@
       "index.html",
       "dashboard.html",
       "config.html",
+      "conferencia.html",
       "db.js",
       "icon.png",
       "icon.ico",

@@ -1,4 +1,3 @@
 const { contextBridge } = require('electron')
-const { version } = require('./package.json')
 
-contextBridge.exposeInMainWorld('appVersion', version)
+contextBridge.exposeInMainWorld('appVersion', '4.0.3')
