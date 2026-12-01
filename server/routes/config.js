@@ -13,6 +13,12 @@ const { requireAuth } = require('../middleware');
 const router = express.Router();
 router.use(requireAuth);
 
+router.get('/', (req, res) => {
+  const db   = getDB();
+  const rows = db.prepare('SELECT chave, valor FROM config WHERE user_id = ?').all(req.user.id);
+  res.json(rows);
+});
+
 router.get('/:chave', (req, res) => {
   const db  = getDB();
   const row = db.prepare('SELECT valor FROM config WHERE user_id = ? AND chave = ?')

@@ -277,14 +277,14 @@ function atualizarSelBar() {
   else if (ids.length === todos.length) { chkTodos.checked = true; chkTodos.indeterminate = false; }
   else                                { chkTodos.checked = false; chkTodos.indeterminate = true; }
 
-  const btnCat = document.getElementById('btnAlterarCat');
-  if (ids.length === 0) { btnCat.disabled = true; btnCat.title = 'Selecione lançamentos do mesmo tipo'; return; }
+  const btnEd = document.getElementById('btnEditarSel');
+  if (ids.length === 0) { btnEd.disabled = true; btnEd.title = 'Selecione lançamentos para editar'; return; }
   const movimentos = new Set([...document.querySelectorAll('.chk-linha:checked')].map(c => c.closest('tr').dataset.mov));
   const homogeneo = movimentos.size === 1;
-  btnCat.disabled = !homogeneo;
-  btnCat.title = homogeneo
-    ? 'Alterar categoria dos ' + ids.length + ' lançamentos selecionados'
-    : 'Mistura de saídas e entradas — selecione apenas um tipo';
+  btnEd.disabled = false;
+  btnEd.title = homogeneo
+    ? 'Editar os ' + ids.length + ' lançamentos selecionados'
+    : 'Mistura de saídas e entradas — a categoria não poderá ser alterada';
 }
 
 function onCheckLinha() { atualizarSelBar(); }
@@ -324,17 +324,17 @@ async function abrirRelatorio() {
   const saldo    = totalEnt - totalSai;
 
   function linhas(grupo) {
-    if (grupo.length === 0) return '<tr><td colspan="2" style="color:#94a3b8;font-style:italic;padding:.5rem .75rem">Nenhum</td></tr>';
-    return grupo.map(t => '<tr><td style="padding:.45rem .75rem;border-bottom:1px solid #2d3148">' + t.descricao + '</td>' +
-      '<td style="padding:.45rem .75rem;border-bottom:1px solid #2d3148;text-align:right;white-space:nowrap;font-weight:600;color:' + (t.mov==='entrada'?'#22c55e':'#ef4444') + '">' + fmt(t.valor) + '</td></tr>').join('');
+    if (grupo.length === 0) return '<tr><td colspan="2" style="color:#777;font-style:italic;padding:.5rem .75rem">Nenhum</td></tr>';
+    return grupo.map(t => '<tr><td style="padding:.45rem .75rem;border-bottom:1px solid #ddd">' + t.descricao + '</td>' +
+      '<td style="padding:.45rem .75rem;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap;font-weight:600;color:' + (t.mov==='entrada'?'#16a34a':'#dc2626') + '">' + fmt(t.valor) + '</td></tr>').join('');
   }
 
   function tabelaGrupo(grupo, label, cor, total) {
     if (grupo.length === 0) return '';
-    return '<p style="font-size:.75rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">' + label + '</p>' +
+    return '<p style="font-size:.75rem;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">' + label + '</p>' +
       '<table style="width:100%;border-collapse:collapse;font-size:.88rem;margin-bottom:1.25rem"><thead><tr>' +
-      '<th style="text-align:left;padding:.4rem .75rem;border-bottom:1px solid #2d3148;color:#94a3b8;font-weight:600">Descrição</th>' +
-      '<th style="text-align:right;padding:.4rem .75rem;border-bottom:1px solid #2d3148;color:#94a3b8;font-weight:600">Valor</th>' +
+      '<th style="text-align:left;padding:.4rem .75rem;border-bottom:1px solid #ddd;color:#777;font-weight:600">Descrição</th>' +
+      '<th style="text-align:right;padding:.4rem .75rem;border-bottom:1px solid #ddd;color:#777;font-weight:600">Valor</th>' +
       '</tr></thead><tbody>' + linhas(grupo) + '</tbody><tfoot><tr>' +
       '<td style="padding:.5rem .75rem;font-weight:700">Total ' + label.toLowerCase() + '</td>' +
       '<td style="padding:.5rem .75rem;text-align:right;font-weight:700;color:' + cor + '">' + fmt(total) + '</td>' +
@@ -342,14 +342,14 @@ async function abrirRelatorio() {
   }
 
   document.getElementById('relConteudo').innerHTML =
-    '<p style="font-size:.8rem;color:#94a3b8;margin-bottom:1rem">Gerado em ' +
+    '<p style="font-size:.8rem;color:#777;margin-bottom:1rem">Gerado em ' +
       new Date().toLocaleDateString('pt-BR', {day:'2-digit',month:'long',year:'numeric'}) +
       ' &nbsp;·&nbsp; ' + ids.length + ' lançamento' + (ids.length !== 1 ? 's' : '') + '</p>' +
-    tabelaGrupo(saidas, 'Saídas', '#ef4444', totalSai) +
-    tabelaGrupo(entradas, 'Entradas', '#22c55e', totalEnt) +
-    '<div style="background:#22263a;border-radius:10px;padding:.75rem 1rem;display:flex;justify-content:space-between;align-items:center">' +
+    tabelaGrupo(saidas, 'Saídas', '#dc2626', totalSai) +
+    tabelaGrupo(entradas, 'Entradas', '#16a34a', totalEnt) +
+    '<div style="background:#f0f2f7;border-radius:10px;padding:.75rem 1rem;display:flex;justify-content:space-between;align-items:center;color:#1f2937">' +
       '<span style="font-weight:700">Saldo</span>' +
-      '<span style="font-weight:700;font-size:1.05rem;color:' + (saldo>=0?'#22c55e':'#ef4444') + '">' + fmt(Math.abs(saldo)) + '</span></div>';
+      '<span style="font-weight:700;font-size:1.05rem;color:' + (saldo>=0?'#16a34a':'#dc2626') + '">' + fmt(Math.abs(saldo)) + '</span></div>';
 
   document.getElementById('modalRelOverlay').classList.add('open');
 }
@@ -369,32 +369,94 @@ function imprimirRelatorio() {
   win.document.close(); win.focus(); win.print();
 }
 
-// ── ALTERAR CATEGORIA EM MASSA ────────────────────────────────────────────
+// ── EDIÇÃO EM MASSA ───────────────────────────────────────────────────────
 
-async function abrirAlterarCategoria() {
+let _edicaoIds = [];   // ids em edição no modal
+
+async function abrirEditarSelecionados() {
   const ids = idsSelecionados();
   if (ids.length === 0) return;
-  const mov = [...document.querySelectorAll('.chk-linha:checked')][0].closest('tr').dataset.mov || 'saida';
-  const todas = await catsGetAll();
-  const sel = document.getElementById('selNovaCat');
-  sel.innerHTML = todas.filter(c => c.mov === mov).map(c => '<option value="' + c.nome + '">' + c.nome + '</option>').join('');
-  document.getElementById('modalCatTitle').textContent = '🏷 Alterar Categoria — ' + (mov === 'saida' ? 'Saída' : 'Entrada');
-  document.getElementById('modalCatInfo').textContent  = ids.length + ' lançamento' + (ids.length !== 1 ? 's' : '') + ' serão atualizados.';
-  document.getElementById('modalCatOverlay').classList.add('open');
+  _edicaoIds = ids;
+
+  const chks = [...document.querySelectorAll('.chk-linha:checked')];
+  const mov  = chks[0].closest('tr').dataset.mov || 'saida';
+  const movimentos = new Set(chks.map(c => c.closest('tr').dataset.mov));
+  const homogeneo  = movimentos.size === 1;
+
+  // Categoria (só faz sentido quando todos têm o mesmo movimento)
+  const todasCats = await catsGetAll();
+  const selCat = document.getElementById('edCategoria');
+  selCat.innerHTML = todasCats.filter(c => c.mov === mov).map(c => '<option value="' + c.nome + '">' + c.nome + '</option>').join('');
+  document.getElementById('chkEdCategoria').disabled = !homogeneo;
+  selCat.disabled = !homogeneo;
+  document.getElementById('chkEdCategoria').checked = false;
+
+  // Conta / cartão
+  const contas = await contasGetAll();
+  document.getElementById('edConta').innerHTML = contas.map(c => '<option value="' + c.nome + '">' + c.nome + '</option>').join('');
+
+  // Ano (anos existentes + faixa em torno do atual)
+  const todos = await dbGetAll();
+  const anoAtual = new Date().getFullYear();
+  const anos = [...new Set([...todos.map(t => t.ano).filter(Boolean), anoAtual, anoAtual + 1, anoAtual - 1, anoAtual - 2])].sort((a, b) => b - a);
+  document.getElementById('edAno').innerHTML = anos.map(a => '<option value="' + a + '"' + (a === anoAtual ? ' selected' : '') + '>' + a + '</option>').join('');
+
+  // Limpa campos de texto/número e os "aplicar" restantes
+  ['edDescricao','edValor','edData','edVenc'].forEach(id => document.getElementById(id).value = '');
+  ['chkEdConta','chkEdAno','chkEdMes','chkEdDescricao','chkEdValor','chkEdData','chkEdVenc'].forEach(id => document.getElementById(id).checked = false);
+
+  document.getElementById('modalEditTitle').textContent = '✏️ Editar ' + ids.length + ' Lançamento' + (ids.length !== 1 ? 's' : '');
+  document.getElementById('modalEditInfo').textContent  =
+    (homogeneo ? '' : 'Seleção mista (entradas e saídas): a categoria não pode ser alterada. ') +
+    'Marque os campos que deseja alterar e clique em Aplicar.';
+  document.getElementById('modalEditOverlay').classList.add('open');
 }
 
-async function confirmarAlterarCategoria() {
-  const ids = idsSelecionados();
-  const novaCat = document.getElementById('selNovaCat').value;
-  if (!novaCat || ids.length === 0) return;
+async function confirmarEditarSelecionados() {
+  const ids = _edicaoIds;
+  if (!ids || ids.length === 0) return;
+
+  const patch = {};
+  const marcado = id => document.getElementById(id).checked;
+  const valorDe = id => document.getElementById(id).value;
+
+  if (marcado('chkEdCategoria')) patch.tipo   = valorDe('edCategoria');
+  if (marcado('chkEdConta'))     patch.cartao = valorDe('edConta');
+  if (marcado('chkEdAno'))       patch.ano    = parseInt(valorDe('edAno'));
+  if (marcado('chkEdMes')) {
+    const mesIdx = parseInt(valorDe('edMes'));
+    patch.mesIdx = mesIdx;
+    patch.mes    = MESES_PT[mesIdx];
+  }
+  if (marcado('chkEdDescricao')) {
+    const desc = valorDe('edDescricao').trim();
+    if (!desc) return toast('Informe a nova descrição ou desmarque o campo.', true);
+    patch.descricao = desc;
+  }
+  if (marcado('chkEdValor')) {
+    const v = parseFloat(valorDe('edValor'));
+    if (!v || v <= 0) return toast('Informe um valor válido ou desmarque o campo.', true);
+    patch.valor = v;
+  }
+  if (marcado('chkEdData')) patch.data = valorDe('edData');
+  if (marcado('chkEdVenc')) patch.venc  = valorDe('edVenc').trim();
+
+  if (Object.keys(patch).length === 0) return toast('Marque ao menos um campo para alterar.', true);
+
   const todos = await dbGetAll();
-  for (const id of ids) { const t = todos.find(x => x.id === id); if (t) await dbUpdate({ ...t, tipo: novaCat }); }
-  fecharModalCat();
-  toast('✅ Categoria alterada para "' + novaCat + '" em ' + ids.length + ' lançamento' + (ids.length !== 1 ? 's' : '') + '.');
+  for (const id of ids) {
+    const t = todos.find(x => x.id === id);
+    if (t) await dbUpdate({ ...t, ...patch });
+  }
+
+  fecharModalEdicao();
+  limparSelecao();
+  const nCampos = Object.keys(patch).length;
+  toast('✅ ' + ids.length + ' lançamento' + (ids.length !== 1 ? 's' : '') + ' atualizado' + (ids.length !== 1 ? 's' : '') + ' (' + nCampos + ' campo' + (nCampos !== 1 ? 's' : '') + ').');
   await renderTabela();
 }
 
-function fecharModalCat() { document.getElementById('modalCatOverlay').classList.remove('open'); }
+function fecharModalEdicao() { document.getElementById('modalEditOverlay').classList.remove('open'); }
 
 // ── IMPORT ────────────────────────────────────────────────────────────────
 
@@ -403,7 +465,7 @@ async function handleImport(e) {
   if (!file) return;
   try {
     const n = await importarJSON(file);
-    toast(n.transacoes + ' lançamentos, ' + n.contas + ' contas e ' + n.categorias + ' categorias importados!');
+    toast(n.transacoes + ' lançamentos, ' + n.contas + ' contas, ' + n.categorias + ' categorias e ' + (n.config || 0) + ' entradas de conferência importados!');
     await carregarContas(); await carregarCats(); preencherFiltroTipo(); await renderTabela();
   } catch(err) { toast('Erro: ' + err.message, true); }
   e.target.value = '';
@@ -481,7 +543,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById(id).addEventListener('input', atualizarPreviewParc));
 
   // Modais
-  document.getElementById('modalCatOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) fecharModalCat(); });
+  document.getElementById('modalEditOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) fecharModalEdicao(); });
   document.getElementById('modalRelOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) fecharRelatorio(); });
 
   // Reset ao clicar na aba ativa
@@ -499,7 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Versão
   const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '4.0.3');
+  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.0');
   updateNavUser();
 
   // Inicializa

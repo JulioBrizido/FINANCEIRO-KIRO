@@ -26,28 +26,22 @@ const CATS_PADRAO = [
   { nome: 'Roupa',         mov: 'saida',   cor: '#06b6d4' },
   { nome: 'Carro',         mov: 'saida',   cor: '#64748b' },
   { nome: 'Padaria',       mov: 'saida',   cor: '#84cc16' },
-  { nome: 'Silvia',        mov: 'saida',   cor: '#f472b6' },
-  { nome: 'Letícia',       mov: 'saida',   cor: '#a78bfa' },
-  { nome: 'Silvana',       mov: 'saida',   cor: '#fb923c' },
-  { nome: 'Aventureiros',  mov: 'saida',   cor: '#f97316' },
   { nome: 'Escola',        mov: 'saida',   cor: '#0ea5e9' },
   { nome: 'Festa',         mov: 'saida',   cor: '#ec4899' },
   { nome: 'Outros',        mov: 'saida',   cor: '#94a3b8' },
   { nome: 'Salário',       mov: 'entrada', cor: '#22c55e' },
   { nome: 'Aluguel',       mov: 'entrada', cor: '#34d399' },
   { nome: 'Repasse',       mov: 'entrada', cor: '#6ee7b7' },
-  { nome: 'Cartão Silvia', mov: 'entrada', cor: '#f472b6' },
-  { nome: 'Letícia',       mov: 'entrada', cor: '#a78bfa' },
-  { nome: 'Silvana',       mov: 'entrada', cor: '#fb923c' },
   { nome: 'Férias',        mov: 'entrada', cor: '#fbbf24' },
   { nome: 'Empréstimo',    mov: 'entrada', cor: '#94a3b8' },
   { nome: 'Outros',        mov: 'entrada', cor: '#64748b' },
 ];
 
 const CONTAS_PADRAO = [
-  { nome: 'Bradesco', tipo: 'cartao',   cor: '#6c63ff' },
-  { nome: 'Nubank',   tipo: 'cartao',   cor: '#f472b6' },
+  { nome: 'Bradesco', tipo: 'cartao',   cor: '#c92e2e' },
+  { nome: 'Nubank',   tipo: 'cartao',   cor: '#942f76' },
   { nome: 'Itaú',     tipo: 'cartao',   cor: '#f59e0b' },
+  { nome: 'Sicredi',  tipo: 'cartao',   cor: '#006324' },
   { nome: 'Carteira', tipo: 'carteira', cor: '#22c55e' },
   { nome: 'Fixo',     tipo: 'conta',    cor: '#94a3b8' },
 ];
@@ -252,6 +246,12 @@ async function configGet(chave) {
   });
 }
 
+// Lista todas as entradas de config: [{ chave, valor }]
+async function configGetAll() {
+  const db = await abrirDB();
+  return _getAll(db, STORE_CONFIG);
+}
+
 async function configSet(chave, valor) {
   const db = await abrirDB();
   return new Promise((resolve, reject) => {
@@ -268,7 +268,10 @@ async function exportarJSON() {
   const dados  = await dbGetAll();
   const contas = await contasGetAll();
   const cats   = await catsGetAll();
-  const payload = { transacoes: dados, contas, categorias: cats };
+  const confEntries = await configGetAll();
+  const config = {};
+  for (const e of confEntries) config[e.chave] = e.valor;
+  const payload = { transacoes: dados, contas, categorias: cats, config };
   const blob  = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url   = URL.createObjectURL(blob);
   const a     = document.createElement('a');
@@ -276,6 +279,20 @@ async function exportarJSON() {
   a.download  = `financeiro_backup_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// Remapeia as chaves do estado de conferência (ids antigos → novos)
+function remapConf(valor, idMap) {
+  try {
+    const estado = JSON.parse(valor);
+    const novo = {};
+    for (const [k, v] of Object.entries(estado)) {
+      novo[idMap[k] !== undefined ? String(idMap[k]) : k] = v;
+    }
+    return JSON.stringify(novo);
+  } catch {
+    return valor; // não é JSON válido: mantém como está
+  }
 }
 
 async function importarJSON(arquivo) {
@@ -287,12 +304,27 @@ async function importarJSON(arquivo) {
         const transacoes = Array.isArray(raw) ? raw : (raw.transacoes  || []);
         const contas     = Array.isArray(raw) ? []  : (raw.contas      || []);
         const categorias = Array.isArray(raw) ? []  : (raw.categorias  || []);
+        const config     = raw.config || {};
 
-        for (const t of transacoes)  { const { id, ...s } = t; await dbAdd(s); }
+        // Importa transações guardando o mapeamento id antigo → novo
+        const idMap = {};
+        for (const t of transacoes) {
+          const { id, ...s } = t;
+          const novoId = await dbAdd(s);
+          idMap[id] = novoId;
+        }
         for (const c of contas)      { const { id, ...s } = c; await contasAdd(s); }
         for (const c of categorias)  { const { id, ...s } = c; await catsAdd(s); }
 
-        resolve({ transacoes: transacoes.length, contas: contas.length, categorias: categorias.length });
+        // Importa config (conferência) com ids remapeados
+        let confCount = 0;
+        for (const [chave, valor] of Object.entries(config)) {
+          const v = chave.startsWith('conf:') ? remapConf(valor, idMap) : valor;
+          await configSet(chave, v);
+          confCount++;
+        }
+
+        resolve({ transacoes: transacoes.length, contas: contas.length, categorias: categorias.length, config: confCount });
       } catch(err) { reject(err); }
     };
     reader.onerror = () => reject(reader.error);

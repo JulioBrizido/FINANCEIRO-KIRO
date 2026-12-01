@@ -32,9 +32,24 @@ function createWindow() {
   // Carrega o index.html local
   mainWindow.loadFile('index.html')
 
-  // DevTools para diagnóstico — remover antes do release final
-  // Descomenta a linha abaixo para abrir as DevTools durante desenvolvimento
-   mainWindow.webContents.openDevTools()
+  // DevTools desativadas no executável (produção)
+  if (!app.isPackaged) {
+    // Somente em desenvolvimento (electron .)
+    // mainWindow.webContents.openDevTools()
+  }
+
+  // Bloqueia atalhos que abrem DevTools (F12, Ctrl+Shift+I, Ctrl+R, etc.)
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    const key = input.key.toLowerCase()
+    if (input.type === 'keyDown' && (
+      key === 'f12' ||
+      (input.control && input.shift && key === 'i') ||
+      (input.control && input.shift && key === 'j') ||
+      (input.control && key === 'r')
+    )) {
+      event.preventDefault()
+    }
+  })
 
   mainWindow.on('closed', () => {
     mainWindow = null

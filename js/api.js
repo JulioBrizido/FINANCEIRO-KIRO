@@ -117,8 +117,29 @@
     return r ? r.valor : null;
   };
 
+  window.configGetAll = async function () {
+    const rows = await _fetch('GET', '/api/config');
+    const out = {};
+    for (const r of (rows || [])) out[r.chave] = r.valor;
+    return out;
+  };
+
   window.configSet = async function (chave, valor) {
     return _fetch('PUT', '/api/config/' + encodeURIComponent(chave), { valor: String(valor) });
+  };
+
+  // Remapeia as chaves do estado de conferência (ids antigos → novos)
+  window._remapConf = function (valor, idMap) {
+    try {
+      const estado = JSON.parse(valor);
+      const novo = {};
+      for (const [k, v] of Object.entries(estado)) {
+        novo[idMap[k] !== undefined ? String(idMap[k]) : k] = v;
+      }
+      return JSON.stringify(novo);
+    } catch {
+      return valor;
+    }
   };
 
   // ── EXPORT / IMPORT JSON ──────────────────────────────────────────────────
@@ -127,7 +148,8 @@
     const dados  = await window.dbGetAll();
     const contas = await window.contasGetAll();
     const cats   = await window.catsGetAll();
-    const payload = { transacoes: dados, contas, categorias: cats };
+    const config = await window.configGetAll();
+    const payload = { transacoes: dados, contas, categorias: cats, config };
     const blob  = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url   = URL.createObjectURL(blob);
     const a     = document.createElement('a');
@@ -146,16 +168,30 @@
           const transacoes = Array.isArray(raw) ? raw : (raw.transacoes  || []);
           const contas     = Array.isArray(raw) ? []  : (raw.contas      || []);
           const categorias = Array.isArray(raw) ? []  : (raw.categorias  || []);
+          const config     = raw.config || {};
 
           const tItems   = transacoes.map(({ id, ...s }) => s);
           const cItems   = contas.map(({ id, ...s }) => s);
           const catItems = categorias.map(({ id, ...s }) => s);
 
-          if (tItems.length)   await _fetch('POST', '/api/transacoes/bulk', tItems);
+          // O bulk devolve os novos ids, na mesma ordem dos itens enviados
+          const idMap = {};
+          if (tItems.length) {
+            const resp = await _fetch('POST', '/api/transacoes/bulk', tItems);
+            (resp.ids || []).forEach((novoId, i) => { idMap[transacoes[i].id] = novoId; });
+          }
           if (cItems.length)   await _fetch('POST', '/api/contas/bulk', cItems);
           if (catItems.length) await _fetch('POST', '/api/categorias/bulk', catItems);
 
-          resolve({ transacoes: transacoes.length, contas: contas.length, categorias: categorias.length });
+          // Importa config (conferência) com ids remapeados
+          let confCount = 0;
+          for (const [chave, valor] of Object.entries(config)) {
+            const v = chave.startsWith('conf:') ? window._remapConf(valor, idMap) : valor;
+            await window.configSet(chave, v);
+            confCount++;
+          }
+
+          resolve({ transacoes: transacoes.length, contas: contas.length, categorias: categorias.length, config: confCount });
         } catch (err) { reject(err); }
       };
       reader.onerror = () => reject(reader.error);

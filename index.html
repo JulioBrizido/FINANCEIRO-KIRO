@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8"/>
@@ -14,7 +14,8 @@
   <a href="conferencia.html">Conferência</a>
   <a href="dashboard.html">Dashboard</a>
   <a href="config.html">Configurações</a>
-  <span class="nav-version" id="navVersion">v4.0.3</span>
+  <button class="btn-tema" id="btnTema" onclick="toggleTema()" title="Mudar para tema claro">☀️</button>
+  <span class="nav-version" id="navVersion">v5.0.0</span>
 </nav>
 <div class="main">
   <div class="form-card">
@@ -83,7 +84,7 @@
   <!-- barra de seleção múltipla -->
   <div class="sel-bar" id="selBar">
     <span id="selCount">0 selecionados</span>
-    <button class="btn btn-ghost" id="btnAlterarCat" onclick="abrirAlterarCategoria()" disabled>🏷 Alterar categoria</button>
+    <button class="btn btn-ghost" id="btnEditarSel" onclick="abrirEditarSelecionados()" disabled>✏️ Editar selecionados</button>
     <button class="btn btn-ghost" onclick="exportarSelecionados()">⬇ Exportar selecionados</button>
     <button class="btn btn-ghost" onclick="abrirRelatorio()">📄 Relatório</button>
     <button class="btn btn-danger" onclick="excluirSelecionados()">🗑 Excluir selecionados</button>
@@ -121,7 +122,7 @@
       <h2>Transações</h2>
       <div class="io-row">
         <button class="btn btn-ghost" onclick="exportarJSON()">⬇ Backup</button>
-        <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆ Importar JSON</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆ Importar Backup</button>
         <input type="file" id="importFile" accept=".json" onchange="handleImport(event)"/>
         <button class="btn btn-danger" onclick="confirmarLimpar()">🗑 Limpar tudo</button>
       </div>
@@ -145,18 +146,75 @@
   </div>
 </div>
 
-<!-- Modal alterar categoria -->
-<div class="modal-overlay" id="modalCatOverlay">
-  <div class="modal">
-    <h2 id="modalCatTitle">🏷 Alterar Categoria</h2>
-    <p id="modalCatInfo" style="color:var(--muted);font-size:.85rem;margin-bottom:1rem"></p>
-    <div class="form-group" style="margin-bottom:1.5rem">
-      <label for="selNovaCat" style="font-size:.8rem;color:var(--muted)">Nova categoria</label>
-      <select id="selNovaCat" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.55rem .85rem;font-size:.95rem;outline:none;margin-top:.35rem"></select>
+<!-- Modal edição em massa -->
+<div class="modal-overlay" id="modalEditOverlay">
+  <div class="modal" style="max-width:560px;max-height:85vh;overflow-y:auto">
+    <h2 id="modalEditTitle">✏️ Editar Lançamentos</h2>
+    <p id="modalEditInfo" style="color:var(--muted);font-size:.85rem;margin-bottom:1.25rem"></p>
+
+    <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdCategoria"/> Categoria
+        </label>
+        <select id="edCategoria"></select>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdConta"/> Conta / Cartão
+        </label>
+        <select id="edConta"></select>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdAno"/> Ano
+        </label>
+        <select id="edAno"></select>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdMes"/> Mês
+        </label>
+        <select id="edMes">
+          <option value="0">Janeiro</option><option value="1">Fevereiro</option>
+          <option value="2">Março</option><option value="3">Abril</option>
+          <option value="4">Maio</option><option value="5">Junho</option>
+          <option value="6">Julho</option><option value="7">Agosto</option>
+          <option value="8">Setembro</option><option value="9">Outubro</option>
+          <option value="10">Novembro</option><option value="11">Dezembro</option>
+        </select>
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdDescricao"/> Descrição
+        </label>
+        <input id="edDescricao" type="text" placeholder="Nova descrição para todos" autocomplete="off"/>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdValor"/> Valor (R$)
+        </label>
+        <input id="edValor" type="number" min="0.01" step="0.01" placeholder="0,00"/>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdData"/> Data
+        </label>
+        <input id="edData" type="date"/>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)">
+          <input type="checkbox" id="chkEdVenc"/> Vencimento (dia)
+        </label>
+        <input id="edVenc" type="text" placeholder="Ex: 10" maxlength="10"/>
+      </div>
     </div>
+
+    <p style="font-size:.75rem;color:var(--muted);margin:.75rem 0 1.25rem">Marque apenas os campos que deseja alterar. Os demais mantêm os valores atuais de cada lançamento.</p>
+
     <div style="display:flex;gap:.75rem">
-      <button class="btn btn-primary" onclick="confirmarAlterarCategoria()">Aplicar</button>
-      <button class="btn btn-ghost" onclick="fecharModalCat()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarEditarSelecionados()">Aplicar</button>
+      <button class="btn btn-ghost" onclick="fecharModalEdicao()">Cancelar</button>
     </div>
   </div>
 </div>
@@ -190,11 +248,13 @@
 <div id="toast"></div>
 
 <script src="db.js"></script>
+<script src="js/theme.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/db-adapter.js"></script>
 <script src="js/api.js"></script>
 <script src="js/utils.browser.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/lancamentos.js"></script>
+<script src="js/whatsnew.js"></script>
 </body>
 </html>

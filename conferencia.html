@@ -17,7 +17,8 @@
   <a href="conferencia.html" class="active">Conferência</a>
   <a href="dashboard.html">Dashboard</a>
   <a href="config.html">Configurações</a>
-  <span class="nav-version" id="navVersion">v4.0.3</span>
+  <button class="btn-tema" id="btnTema" onclick="toggleTema()" title="Mudar para tema claro">☀️</button>
+  <span class="nav-version" id="navVersion">v5.0.0</span>
 </nav>
 
 <div class="main">
@@ -54,7 +55,7 @@
       <h2>📋 Conferência Mensal</h2>
       <div class="sort-row">
         <button class="btn btn-ghost" id="btnOrdemValor"  onclick="toggleOrdem('valor')" style="font-size:.82rem;padding:.35rem .9rem">Valor ▼</button>
-        <button class="btn btn-ghost" id="btnOrdemVenc"   onclick="toggleOrdem('venc')"  style="font-size:.82rem;padding:.35rem .9rem">Vencimento</button>
+        <button class="btn btn-ghost" id="btnOrdemVenc"   onclick="toggleOrdem('data')"  style="font-size:.82rem;padding:.35rem .9rem">Data</button>
       </div>
     </div>
 
@@ -66,7 +67,7 @@
           <th>Conta / Cartão</th>
           <th>Descrição</th>
           <th>Categoria</th>
-          <th>Venc.</th>
+          <th>Data</th>
           <th style="text-align:right;cursor:pointer" id="thValor">Valor</th>
         </tr>
       </thead>
@@ -95,11 +96,13 @@
 <div id="toast"></div>
 
 <script src="db.js"></script>
+<script src="js/theme.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/db-adapter.js"></script>
 <script src="js/api.js"></script>
 <script src="js/utils.browser.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/conferencia.js"></script>
+<script src="js/whatsnew.js"></script>
 </body>
 </html>

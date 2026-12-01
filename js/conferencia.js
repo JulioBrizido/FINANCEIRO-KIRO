@@ -93,7 +93,7 @@ function atualizarBotoesOrdem() {
   document.getElementById('btnOrdemValor').textContent =
     'Valor' + (_ordemCampo === 'valor' ? ' ' + seta : '');
   document.getElementById('btnOrdemVenc').textContent  =
-    'Vencimento' + (_ordemCampo === 'venc' ? ' ' + seta : '');
+    'Data' + (_ordemCampo === 'data' ? ' ' + seta : '');
 }
 
 // ── MONTAR LINHAS ─────────────────────────────────────────────────────────
@@ -108,21 +108,17 @@ function atualizarBotoesOrdem() {
  */
 function montarLinhas(transacoesMes) {
   const fixos   = [];
-  const agregados = {};   // nomeConta → { total, mov, venc, itens[] }
+  const agregados = {};   // nomeConta → { total, mov, data, itens[] }
 
   for (const t of transacoesMes) {
     if (isCartao(t.cartao)) {
       if (!agregados[t.cartao]) {
-        agregados[t.cartao] = { total: 0, mov: t.mov || 'saida', venc: t.venc || '', itens: [] };
+        agregados[t.cartao] = { total: 0, mov: t.mov || 'saida', data: '', itens: [] };
       }
       agregados[t.cartao].total += t.valor;
-      // Propaga vencimento se todos os itens tiverem o mesmo
-      if (t.venc && agregados[t.cartao].venc !== t.venc) {
-        // usa o primeiro venc encontrado como referência
-        if (!agregados[t.cartao]._vencSet) {
-          agregados[t.cartao].venc     = t.venc;
-          agregados[t.cartao]._vencSet = true;
-        }
+      // Guarda a menor data de lançamento dos itens do cartão
+      if (t.data && (!agregados[t.cartao].data || t.data < agregados[t.cartao].data)) {
+        agregados[t.cartao].data = t.data;
       }
       agregados[t.cartao].itens.push(t);
     } else {
@@ -140,7 +136,7 @@ function montarLinhas(transacoesMes) {
     nome,
     valor: Math.round(ag.total * 100) / 100,
     mov:   ag.mov,
-    venc:  ag.venc,
+    data:  ag.data,
     itens: ag.itens,
   }));
   const cartoesOrd = ordenarLinhas(linhasCartao);
@@ -150,10 +146,11 @@ function montarLinhas(transacoesMes) {
 
 function ordenarLinhas(lista) {
   return [...lista].sort((a, b) => {
-    if (_ordemCampo === 'venc') {
-      const va = parseInt(a.venc) || 999;
-      const vb = parseInt(b.venc) || 999;
-      return _ordemDir === 'asc' ? va - vb : vb - va;
+    if (_ordemCampo === 'data') {
+      // datas no formato YYYY-MM-DD ordenam lexicograficamente
+      const da = (a.data && a.data !== '—') ? a.data : '9999-12-31';
+      const db = (b.data && b.data !== '—') ? b.data : '9999-12-31';
+      return _ordemDir === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
     }
     // valor
     const va = a.valor || 0;
@@ -232,7 +229,7 @@ function rowFixo(t) {
     '</span></td>' +
     '<td>' + t.descricao + '</td>' +
     '<td><span class="badge" style="background:' + cor + '22;color:' + cor + '">' + t.tipo + '</span></td>' +
-    '<td style="color:var(--muted)">' + (t.venc || '—') + '</td>' +
+    '<td style="color:var(--muted)">' + formatarData(t.data) + '</td>' +
     '<td style="text-align:right;font-weight:600;color:' + vc + '">' + fmt(t.valor) + '</td>' +
     '</tr>';
 }
@@ -260,7 +257,7 @@ function rowCartao(l) {
     '</span></td>' +
     '<td style="color:var(--muted);font-style:italic">' + nItens + ' lançamento' + (nItens !== 1 ? 's' : '') + '</td>' +
     '<td><span class="badge" style="background:#6c63ff22;color:#6c63ff">Total fatura</span></td>' +
-    '<td style="color:var(--muted)">' + (l.venc || '—') + '</td>' +
+    '<td style="color:var(--muted)">' + formatarData(l.data) + '</td>' +
     '<td style="text-align:right;font-weight:600;color:' + vc + '">' + fmt(l.valor) + '</td>' +
     '</tr>';
 }
@@ -347,7 +344,7 @@ async function popularAnos() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '4.0.3');
+  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.0');
   updateNavUser();
 
   // Preenche contas e cats

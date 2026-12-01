@@ -62,17 +62,19 @@ router.post('/bulk', (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
+  const ids = [];
   transaction(db, () => {
     for (const t of items) {
-      stmt.run(
+      const info = stmt.run(
         req.user.id,
         t.mov || 'saida', t.cartao || '', t.ano ?? null, t.mesIdx ?? 0,
         t.mes || '', t.descricao || '', t.tipo || '', t.venc || null, t.data || null, t.valor ?? 0
       );
+      ids.push(Number(info.lastInsertRowid));
     }
   });
 
-  res.status(201).json({ count: items.length });
+  res.status(201).json({ count: items.length, ids });
 });
 
 // ── ATUALIZAR ─────────────────────────────────────────────────────────────
