@@ -14,13 +14,12 @@
  */
 
 (function () {
-  var APP_VERSION = '5.0.0';
+  var APP_VERSION = '5.0.1';
 
   var NOVIDADES = [
-    'Inclusão do banco Sicredi nas contas padrão',
-    'As marcações da Conferência Mensal agora entram no Backup e são restauradas no Importar Backup',
-    'Edição completa de múltiplos lançamentos de uma vez (categoria, conta, ano, mês, descrição, valor, data e vencimento)',
-    'Opção de escolha entre tema claro e tema escuro (botão de sol/lua no cabeçalho)',
+    'Nova aba **Suporte IA**: converse com o Gemini sobre seus lançamentos e receba análises, resumos e projeções por categoria e mês',
+    'No desktop, a chave da API do Gemini é configurada pelo próprio app (Configurações), sem editar arquivos',
+    'A IA agora recebe o detalhe de gastos por categoria em cada mês, permitindo estimativas para meses futuros',
   ];
 
   var CHAVE = 'novidades:v' + APP_VERSION;

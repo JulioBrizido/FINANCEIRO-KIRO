@@ -1,0 +1,14 @@
+# flyctl launch added from .gitignore
+Financeiro - 2026.csv
+Financeiro - Bradesco.csv
+Financeiro - Itaú.csv
+Financeiro - Nubank.csv
+generate-ico.js
+FinanceiroFacil.jfif
+ControleFinanceiro.png
+Backup
+data
+**/node_modules
+**/dist
+fly.toml
+.git

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Financeiro Fácil — Suporte IA</title>
+  <link rel="stylesheet" href="css/base.css"/>
+  <link rel="stylesheet" href="css/ia.css"/>
+</head>
+<body>
+<nav>
+  <div class="brand"><img src="icon.png" style="height:32px;width:32px;object-fit:contain;vertical-align:middle;margin-right:.4rem;border-radius:6px"> Financeiro <span>Fácil</span></div>
+  <a href="index.html">Lançamentos</a>
+  <a href="conferencia.html">Conferência</a>
+  <a href="dashboard.html">Dashboard</a>
+  <a href="ia.html" class="active">Suporte IA</a>
+  <a href="config.html">Configurações</a>
+  <button class="btn-tema" id="btnTema" onclick="toggleTema()" title="Mudar para tema claro">☀️</button>
+  <span class="nav-version" id="navVersion">v5.0.1</span>
+</nav>
+<div class="main ia-main">
+  <div class="ia-header">
+    <h1>🤖 Suporte IA <span>pergunte sobre seus lançamentos</span></h1>
+    <p class="ia-sub">
+      A IA analisa automaticamente seus lançamentos (categorias, contas, meses e valores) 
+      para responder suas perguntas. Fique tranquilo, pois seus dados são protegidos por criptografia.
+    </p>
+  </div>
+
+  <!-- Configuração da chave — apenas no modo desktop (Electron) -->
+  <div class="card ia-key-card" id="keyCard" style="display:none">
+    <h2>🔑 Chave da API do Gemini</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">
+      No modo desktop não há servidor, então a chamada é feita direto do app.
+      Gere uma chave grátis em
+      <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:var(--accent)">aistudio.google.com</a>
+      e cole abaixo. Ela fica salva apenas no seu computador.
+    </p>
+    <div class="ia-key-row">
+      <input id="iaApiKey" type="password" placeholder="AIza..." autocomplete="off"/>
+      <button class="btn btn-primary" onclick="salvarChaveIA()">Salvar</button>
+    </div>
+  </div>
+
+  <div class="ia-chat-card">
+    <div class="ia-messages" id="iaMessages">
+      <div class="ia-msg model">
+        <div class="ia-bubble">
+          Sou o seu assistente financeiro. 
+          Posso analisar seus lançamentos e responder perguntas como:
+          <ul>
+            <li>Quanto gastei com mercado nos últimos meses?</li>
+            <li>Qual categoria pesa mais no meu orçamento?</li>
+            <li>Onde posso economizar?</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="ia-suggestions" id="iaSuggestions">
+      <button onclick="usarSugestao(this)">Quanto gastei por categoria?</button>
+      <button onclick="usarSugestao(this)">Qual o mês com mais gastos?</button>
+      <button onclick="usarSugestao(this)">Onde posso economizar?</button>
+      <button onclick="usarSugestao(this)">Resumo das minhas entradas</button>
+    </div>
+    <div class="ia-input-row">
+      <textarea id="iaInput" rows="1" placeholder="Faça sua pergunta sobre seus lançamentos…"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviarPergunta();}"></textarea>
+      <button class="btn btn-primary" id="iaBtnEnviar" onclick="enviarPergunta()">Enviar</button>
+    </div>
+    <p class="ia-disclaimer">As respostas são geradas por IA e podem conter erros. Confira sempre as informações.</p>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="db.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/db-adapter.js"></script>
+<script src="js/api.js"></script>
+<script src="js/utils.browser.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/whatsnew.js"></script>
+</body>
+</html>

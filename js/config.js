@@ -144,7 +144,7 @@ function confirmarRestaurarPadroes() {
 
 document.addEventListener('DOMContentLoaded', () => {
   const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.0');
+  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.1');
   updateNavUser();
   renderLista();
   renderCats();
