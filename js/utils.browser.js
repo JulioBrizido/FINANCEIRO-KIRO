@@ -76,26 +76,29 @@ function calcularSaldoCarteira(transacoes, mesIdx, anoFiltro, carteiraNomes) {
   const ano = anoFiltro !== -1 ? anoFiltro : null;
   const _cNomes = carteiraNomes instanceof Set ? carteiraNomes : new Set(carteiraNomes || ['Carteira']);
   const isCarteira = function(nome) { return _cNomes.has(nome); };
-  const lancCarteira = transacoes.filter(t =>
-    isCarteira(t.cartao) && t.mesIdx === 0 && (ano === null || (t.ano||0) === ano)
-  );
-  const saldoInicial = lancCarteira.reduce((s,t) =>
-    t.mov === 'entrada' ? s + t.valor : s - t.valor, 0);
+
+  // Acumula tudo que aconteceu em anos ANTERIORES ao ano filtrado (carteira + demais lançamentos)
+  let saldoAnosAnteriores = 0;
+  if (ano !== null) {
+    const transAnteriores = transacoes.filter(t => (t.ano||0) < ano);
+    saldoAnosAnteriores = transAnteriores.reduce((s, t) =>
+      t.mov === 'entrada' ? s + t.valor : s - t.valor, 0);
+  }
 
   let mesLimite;
   if (mesIdx !== -1) {
     mesLimite = mesIdx;
   } else {
     const transAno = transacoes.filter(t =>
-      !isCarteira(t.cartao) && (ano === null || (t.ano||0) === ano));
+      ano === null || (t.ano||0) === ano);
     const meses = [...new Set(transAno.map(t => t.mesIdx))].sort((a,b) => a - b);
     mesLimite = meses.length > 0 ? meses[meses.length - 1] : 0;
   }
 
-  let saldo = saldoInicial;
+  let saldo = saldoAnosAnteriores;
   for (let m = 0; m <= mesLimite; m++) {
     const trans = transacoes.filter(t =>
-      !isCarteira(t.cartao) && t.mesIdx === m && (ano === null || (t.ano||0) === ano)
+      t.mesIdx === m && (ano === null || (t.ano||0) === ano)
     );
     saldo += trans.filter(t => t.mov === 'entrada').reduce((s,t) => s + t.valor, 0) -
              trans.filter(t => (t.mov||'saida') === 'saida').reduce((s,t) => s + t.valor, 0);

@@ -57,15 +57,18 @@ describe('calcularSaldoCarteira', () => {
     expect(saldo).toBe(-300);
   });
 
-  it('ignora transações de outros anos', () => {
+  it('acumula saldo de anos anteriores como base', () => {
     const trans = [
       { cartao: 'Carteira', mov: 'entrada', mesIdx: 0, ano: 2025, valor: 9999 },
+      { cartao: 'Nubank',   mov: 'saida',   mesIdx: 0, ano: 2025, valor: 200  },
       { cartao: 'Carteira', mov: 'entrada', mesIdx: 0, ano: 2026, valor: 500  },
       { cartao: 'Fixo',     mov: 'entrada', mesIdx: 0, ano: 2026, valor: 1000 },
       { cartao: 'Nubank',   mov: 'saida',   mesIdx: 0, ano: 2026, valor: 200  },
     ];
+    // saldo de 2025: 9999 - 200 = 9799
+    // jan/2026: +500 +1000 -200 = +1300
+    // total: 9799 + 1300 = 11099
     const { saldo } = calcularSaldoCarteira(trans, 0, 2026);
-    // saldo inicial 500 + jan: 1000 - 200 = 800 → total: 1300
-    expect(saldo).toBe(1300);
+    expect(saldo).toBe(11099);
   });
 });

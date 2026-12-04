@@ -14,10 +14,10 @@
  */
 
 (function () {
-  var APP_VERSION = '5.0.2';
+  var APP_VERSION = '5.0.3';
 
   var NOVIDADES = [
-    'Botões de Backup, Importar backup e Limpar tudo movidos para a aba Configurações',
+    'Carteira agora acumula o saldo de anos anteriores automaticamente, sem necessidade de lançamento de abertura',
   ];
 
   var CHAVE = 'novidades:v' + APP_VERSION;
