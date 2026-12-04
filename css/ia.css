@@ -13,11 +13,12 @@
 .ia-messages{display:flex;flex-direction:column;gap:.75rem;min-height:200px;max-height:55vh;overflow-y:auto;padding:.25rem}
 .ia-msg{display:flex}
 .ia-msg.user{justify-content:flex-end}
-.ia-bubble{max-width:80%;border-radius:14px;padding:.7rem 1rem;font-size:.92rem;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.ia-bubble{max-width:80%;border-radius:14px;padding:.7rem 1rem;font-size:.92rem;line-height:1.4;word-break:break-word}
+.ia-bubble p{white-space:pre-wrap;margin:0 0 .4rem 0}
 .ia-msg.model .ia-bubble{background:var(--surface2);border:1px solid var(--border);border-top-left-radius:4px}
-.ia-msg.user .ia-bubble{background:var(--accent);color:#fff;border-top-right-radius:4px}
-.ia-bubble ul{margin:.5rem 0 0 1.1rem}
-.ia-bubble li{margin:.15rem 0}
+.ia-msg.user .ia-bubble{background:var(--accent);color:#fff;border-top-right-radius:4px;white-space:pre-wrap}
+.ia-bubble ul{margin:.3rem 0 0 1.1rem;padding:0}
+.ia-bubble li{margin:.1rem 0}
 .ia-bubble strong{font-weight:700}
 .ia-typing .ia-bubble{color:var(--muted);font-style:italic}
 /* ── sugestões ── */

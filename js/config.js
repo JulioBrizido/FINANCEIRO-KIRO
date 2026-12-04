@@ -140,6 +140,31 @@ function confirmarRestaurarPadroes() {
     async () => { await restaurarPadroes(); toast('Contas e categorias padrão restauradas!'); await renderLista(); await renderCats(); });
 }
 
+// ── BACKUP / IMPORTAR / LIMPAR ────────────────────────────────────────────
+
+function confirmarLimparConfig() {
+  abrirModal('Limpar todos os dados',
+    'Isso vai apagar TODOS os lançamentos, contas e categorias permanentemente.',
+    async () => {
+      await limparTudo();
+      toast('Dados apagados.');
+      await renderLista();
+      await renderCats();
+    });
+}
+
+async function handleImportConfig(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const n = await importarJSON(file);
+    toast(n.transacoes + ' lançamentos, ' + n.contas + ' contas, ' + n.categorias + ' categorias e ' + (n.config || 0) + ' entradas de conferência importados!');
+    await renderLista();
+    await renderCats();
+  } catch (err) { toast('Erro: ' + err.message, true); }
+  e.target.value = '';
+}
+
 // ── INIT ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -17,9 +17,9 @@
   var APP_VERSION = '5.0.1';
 
   var NOVIDADES = [
-    'Nova aba **Suporte IA**: converse com o Gemini sobre seus lançamentos e receba análises, resumos e projeções por categoria e mês',
+    'Novo recurso Suporte IA: converse com o Gemini sobre seus lançamentos e receba análises, resumos e projeções',
     'No desktop, a chave da API do Gemini é configurada pelo próprio app (Configurações), sem editar arquivos',
-    'A IA agora recebe o detalhe de gastos por categoria em cada mês, permitindo estimativas para meses futuros',
+    'Movido os botões de Backup, Importar backup e Limpar tudo para a aba Configurações',
   ];
 
   var CHAVE = 'novidades:v' + APP_VERSION;
