@@ -14,12 +14,10 @@
  */
 
 (function () {
-  var APP_VERSION = '5.0.1';
+  var APP_VERSION = '5.0.2';
 
   var NOVIDADES = [
-    'Novo recurso Suporte IA: converse com o Gemini sobre seus lançamentos e receba análises, resumos e projeções',
-    'No desktop, a chave da API do Gemini é configurada pelo próprio app (Configurações), sem editar arquivos',
-    'Movido os botões de Backup, Importar backup e Limpar tudo para a aba Configurações',
+    'Botões de Backup, Importar backup e Limpar tudo movidos para a aba Configurações',
   ];
 
   var CHAVE = 'novidades:v' + APP_VERSION;

@@ -344,7 +344,7 @@ async function popularAnos() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.1');
+  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.2');
   updateNavUser();
 
   // Preenche contas e cats
