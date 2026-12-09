@@ -18,6 +18,8 @@ let _estado      = {};   // { [linhaKey]: true } — itens confirmados
 let _chaveConfig = '';   // 'conf:2026:9'
 let _ordemCampo  = 'valor';
 let _ordemDir    = 'desc';
+let _saldoCarteiraMesAnterior    = 0;   // positivo = entrada, negativo = saída
+const KEY_CARTEIRA               = '__carteira__';
 
 // ── HELPERS ───────────────────────────────────────────────────────────────
 
@@ -35,6 +37,18 @@ function isCartao(nomeConta) {
 function corConta(nomeConta) {
   const c = _contas.find(x => x.nome === nomeConta);
   return c ? c.cor : '#94a3b8';
+}
+
+function diaVencCartao(nomeConta) {
+  const c = _contas.find(x => x.nome === nomeConta);
+  return (c && c.diaVencimento) ? c.diaVencimento : null;
+}
+
+function formatarDiaVenc(venc) {
+  if (!venc && venc !== 0) return '—';
+  const dia = parseInt(venc, 10);
+  if (Number.isNaN(dia)) return String(venc);
+  return String(dia).padStart(2, '0');
 }
 
 // ── PERSISTÊNCIA DE ESTADO ────────────────────────────────────────────────
@@ -75,6 +89,20 @@ async function toggleConferencia(key, chk) {
   atualizarSummary();
 }
 
+// ── CARTEIRA ──────────────────────────────────────────────────────────────
+
+async function calcularSaldoMesAnterior(mesIdx, ano) {
+  const todos = await dbGetAll();
+  const carteiraNomes = new Set(_contas.filter(c => c.tipo === 'carteira').map(c => c.nome));
+
+  // Mês anterior: se Janeiro (0), vai para Dezembro do ano anterior
+  const mesAnterior = mesIdx === 0 ? 11 : mesIdx - 1;
+  const anoAnterior = mesIdx === 0 ? ano - 1 : ano;
+
+  const { saldo } = calcularSaldoCarteira(todos, mesAnterior, anoAnterior, carteiraNomes);
+  return saldo;
+}
+
 // ── ORDENAÇÃO ─────────────────────────────────────────────────────────────
 
 function toggleOrdem(campo) {
@@ -93,7 +121,7 @@ function atualizarBotoesOrdem() {
   document.getElementById('btnOrdemValor').textContent =
     'Valor' + (_ordemCampo === 'valor' ? ' ' + seta : '');
   document.getElementById('btnOrdemVenc').textContent  =
-    'Data' + (_ordemCampo === 'data' ? ' ' + seta : '');
+    'Venc.' + (_ordemCampo === 'data' ? ' ' + seta : '');
 }
 
 // ── MONTAR LINHAS ─────────────────────────────────────────────────────────
@@ -147,10 +175,9 @@ function montarLinhas(transacoesMes) {
 function ordenarLinhas(lista) {
   return [...lista].sort((a, b) => {
     if (_ordemCampo === 'data') {
-      // datas no formato YYYY-MM-DD ordenam lexicograficamente
-      const da = (a.data && a.data !== '—') ? a.data : '9999-12-31';
-      const db = (b.data && b.data !== '—') ? b.data : '9999-12-31';
-      return _ordemDir === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
+      const da = parseInt(a.venc, 10) || 99;
+      const db = parseInt(b.venc, 10) || 99;
+      return _ordemDir === 'asc' ? da - db : db - da;
     }
     // valor
     const va = a.valor || 0;
@@ -168,6 +195,9 @@ async function renderTabela() {
   const todos    = await dbGetAll();
   const doMes    = todos.filter(t => t.mesIdx === mesIdx && (t.ano || 0) === ano);
 
+  // Calcula saldo da carteira do mês anterior (sempre, para ter o valor pronto)
+  _saldoCarteiraMesAnterior = await calcularSaldoMesAnterior(mesIdx, ano);
+
   const { fixos, cartoes } = montarLinhas(doMes);
 
   const tbody = document.getElementById('tabelaBody');
@@ -176,13 +206,38 @@ async function renderTabela() {
   if (fixos.length === 0 && cartoes.length === 0) {
     tbody.innerHTML = '';
     empty.style.display = 'block';
-    atualizarProgresso(0, 0);
+    atualizarProgresso();
     atualizarSummaryDados([], []);
     return;
   }
   empty.style.display = 'none';
 
   const rows = [];
+
+  // ── SEÇÃO CARTEIRA ──
+
+  const saldo = _saldoCarteiraMesAnterior;
+  const icon  = saldo >= 0 ? '📥' : '📤';
+  const vc    = saldo >= 0 ? 'var(--green)' : 'var(--red)';
+  const conf  = !!_estado[KEY_CARTEIRA];
+  const mesAnteriorIdx = mesIdx === 0 ? 11 : mesIdx - 1;
+  const anoAnterior    = mesIdx === 0 ? ano - 1 : ano;
+  const labelMes       = MESES_PT[mesAnteriorIdx] + '/' + anoAnterior;
+
+  rows.push('<tr class="section-header"><td colspan="7">👛 Carteira</td></tr>');
+  rows.push(
+    '<tr class="' + (conf ? 'confirmada' : '') + ' row-carteira" data-key="' + KEY_CARTEIRA + '">' +
+    '<td><input type="checkbox" class="chk-conf" data-key="' + KEY_CARTEIRA + '"' +
+      (conf ? ' checked' : '') +
+      ' onchange="toggleConferencia(\'' + KEY_CARTEIRA + '\', this)"/></td>' +
+    '<td style="font-size:1rem">' + icon + '</td>' +
+    '<td><span class="cartao-pill"><span class="cartao-dot" style="background:#f59e0b"></span>Carteira</span></td>' +
+    '<td style="color:var(--muted);font-style:italic">Saldo até ' + labelMes + '</td>' +
+    '<td><span class="badge" style="background:#f59e0b22;color:#f59e0b">Saldo anterior</span></td>' +
+    '<td style="color:var(--muted)">—</td>' +
+    '<td style="text-align:right;font-weight:600;color:' + vc + '">' + fmt(Math.abs(saldo)) + '</td>' +
+    '</tr>'
+  );
 
   // ── SEÇÃO ENTRADAS FIXAS ──
   const entradasFixas = fixos.filter(t => (t.mov || 'saida') === 'entrada');
@@ -229,7 +284,7 @@ function rowFixo(t) {
     '</span></td>' +
     '<td>' + t.descricao + '</td>' +
     '<td><span class="badge" style="background:' + cor + '22;color:' + cor + '">' + t.tipo + '</span></td>' +
-    '<td style="color:var(--muted)">' + formatarData(t.data) + '</td>' +
+    '<td style="color:var(--muted)">' + formatarDiaVenc(t.venc) + '</td>' +
     '<td style="text-align:right;font-weight:600;color:' + vc + '">' + fmt(t.valor) + '</td>' +
     '</tr>';
 }
@@ -257,7 +312,7 @@ function rowCartao(l) {
     '</span></td>' +
     '<td style="color:var(--muted);font-style:italic">' + nItens + ' lançamento' + (nItens !== 1 ? 's' : '') + '</td>' +
     '<td><span class="badge" style="background:#6c63ff22;color:#6c63ff">Total fatura</span></td>' +
-    '<td style="color:var(--muted)">' + formatarData(l.data) + '</td>' +
+    '<td style="color:var(--muted)">' + formatarDiaVenc(l.venc) + '</td>' +    
     '<td style="text-align:right;font-weight:600;color:' + vc + '">' + fmt(l.valor) + '</td>' +
     '</tr>';
 }
@@ -285,9 +340,17 @@ function atualizarSummary() {
   chks.forEach(chk => {
     const tr  = chk.closest('tr');
     if (!tr) return;
+
+    // Linha da carteira: usa o saldo calculado diretamente
+    if (chk.dataset.key === KEY_CARTEIRA) {
+      const saldo = _saldoCarteiraMesAnterior;
+      if (chk.checked) { if (saldo >= 0) entConf += Math.abs(saldo); else saiConf += Math.abs(saldo); }
+      else             { if (saldo >= 0) entPend += Math.abs(saldo); else saiPend += Math.abs(saldo); }
+      return;
+    }
+
     const valEl = tr.querySelector('td:last-child');
     if (!valEl) return;
-    // Detecta movimento pela cor do valor
     const isEnt = valEl.style.color.includes('green') || valEl.style.color === 'var(--green)';
     const val   = parseValorFmt(valEl.textContent);
     if (chk.checked) { if (isEnt) entConf += val; else saiConf += val; }
@@ -306,6 +369,11 @@ function atualizarSummary() {
 function atualizarSummaryDados(fixos, cartoes) {
   // Versão chamada logo após o render, antes do DOM ter os checkboxes
   let entradas = 0, saidas = 0;
+
+  // Inclui carteira se ativa
+  if (_saldoCarteiraMesAnterior >= 0) entradas += _saldoCarteiraMesAnterior;
+  else saidas += Math.abs(_saldoCarteiraMesAnterior);
+
   for (const t of fixos) {
     if ((t.mov || 'saida') === 'entrada') entradas += t.valor;
     else saidas += t.valor;
@@ -316,8 +384,8 @@ function atualizarSummaryDados(fixos, cartoes) {
   }
   const saldo = entradas - saidas;
   document.getElementById('summaryBar').innerHTML = [
-    '<div class="summary-pill">Entradas do mês: <strong style="color:var(--green)">'  + fmt(entradas)        + '</strong></div>',
-    '<div class="summary-pill">Saídas do mês: <strong style="color:var(--red)">'      + fmt(saidas)          + '</strong></div>',
+    '<div class="summary-pill">Entradas do mês: <strong style="color:var(--green)">'  + fmt(entradas) + '</strong></div>',
+    '<div class="summary-pill">Saídas do mês: <strong style="color:var(--red)">'      + fmt(saidas)   + '</strong></div>',
     '<div class="summary-pill">Saldo: <strong style="color:' + (saldo >= 0 ? 'var(--green)' : 'var(--red)') + '">' + fmt(Math.abs(saldo)) + '</strong></div>',
   ].join('');
 }
@@ -343,8 +411,6 @@ async function popularAnos() {
 // ── INIT ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.3');
   updateNavUser();
 
   // Preenche contas e cats

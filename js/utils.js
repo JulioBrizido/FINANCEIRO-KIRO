@@ -168,5 +168,26 @@ function calcularPreviewParc(parc, valor, mesIdx, ano) {
   return { valorParcela, mesFim, anoFim, label: MESES_PT[mesFim] + '/' + anoFim };
 }
 
+/**
+ * Calcula o mês e ano da fatura de um cartão com base no dia atual.
+ *
+ * @param {number} diaHoje       - Dia do mês atual (1–31)
+ * @param {number} mesHoje       - Mês atual, 0-indexed (0=Janeiro … 11=Dezembro)
+ * @param {number} anoHoje       - Ano atual (ex: 2026)
+ * @param {number} diaFechamento - Dia de fechamento da fatura configurado no cartão
+ * @returns {{ mes: number, ano: number }}  mes 0-indexed
+ *
+ * Regra: se diaHoje > diaFechamento, a compra entra na próxima fatura (mês seguinte).
+ *        Caso contrário, entra na fatura do mês atual.
+ */
+function calcularMesFatura(diaHoje, mesHoje, anoHoje, diaFechamento) {
+  if (diaHoje >= diaFechamento) {
+    const mes = mesHoje + 1 > 11 ? 0 : mesHoje + 1;
+    const ano = mesHoje + 1 > 11 ? anoHoje + 1 : anoHoje;
+    return { mes, ano };
+  }
+  return { mes: mesHoje, ano: anoHoje };
+}
+
 // Exporta para ESM (Vitest/Node)
-export { MESES_PT, fmt, formatarData, gerarParcelas, filtrarLancamentos, ordenarLancamentos, calcularTotais, calcularSaldoCarteira, calcularPreviewParc };
+export { MESES_PT, fmt, formatarData, gerarParcelas, filtrarLancamentos, ordenarLancamentos, calcularTotais, calcularSaldoCarteira, calcularPreviewParc, calcularMesFatura };

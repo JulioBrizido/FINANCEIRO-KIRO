@@ -224,9 +224,7 @@ function renderTabela(filtrado) {
 // ── INIT ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-  const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.3');
-  updateNavUser();
+updateNavUser();
   init();
 
   // Re-renderiza os gráficos quando o tema muda (cores de eixos/legendas)

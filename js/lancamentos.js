@@ -43,6 +43,24 @@ function contaNome(mov) {
   return c ? c.nome : '';
 }
 
+// ── REGRAS DE CARTÃO (vencimento / mês da fatura) ────────────────────────
+
+function aplicarRegrasCartao() {
+  const nomeConta = document.getElementById('fCartao').value;
+  const conta = _contas.find(c => c.nome === nomeConta);
+
+  // Sem dias configurados: não altera nada
+  if (!conta || conta.tipo !== 'cartao' || !conta.diaFechamento || !conta.diaVencimento) return;
+
+  const hoje    = new Date();
+  const { mes, ano } = calcularMesFatura(hoje.getDate(), hoje.getMonth(), hoje.getFullYear(), conta.diaFechamento);
+
+  document.getElementById('fMes').value  = mes;
+  document.getElementById('fAno').value  = ano;
+  document.getElementById('fVenc').value = conta.diaVencimento;
+  atualizarPreviewParc();
+}
+
 // ── MOVIMENTO ─────────────────────────────────────────────────────────────
 
 function setMov(mov) {
@@ -52,6 +70,7 @@ function setMov(mov) {
   preencherCats(mov);
   document.getElementById('fCartao').value = contaNome(mov);
   document.getElementById('grupoParc').style.display = mov === 'saida' ? 'flex' : 'none';
+  if (mov === 'saida') aplicarRegrasCartao();
 }
 
 function preencherCats(mov, valorAtual) {
@@ -560,9 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Versão
-  const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.3');
-  updateNavUser();
+updateNavUser();
 
   // Inicializa
   carregarContas().then(async () => {

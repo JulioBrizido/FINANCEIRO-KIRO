@@ -16,7 +16,7 @@
   <a href="ia.html">Suporte IA</a>
   <a href="config.html" class="active">Configurações</a>
   <button class="btn-tema" id="btnTema" onclick="toggleTema()" title="Mudar para tema claro">☀️</button>
-  <span class="nav-version" id="navVersion">v5.0.3</span>
+  <span class="nav-version" id="navVersion"></span>
 </nav>
 
 <div class="main">
@@ -36,7 +36,7 @@
       </div>
       <div class="form-group">
         <label for="fTipo">Tipo</label>
-        <select id="fTipo">
+        <select id="fTipo" onchange="onTipoChange()">
           <option value="cartao">Cartão de crédito</option>
           <option value="carteira">Carteira / Dinheiro</option>
           <option value="conta">Conta corrente</option>
@@ -50,6 +50,18 @@
       <div class="form-group">
         <label>&nbsp;</label>
         <button class="btn btn-primary" onclick="salvar()">Salvar</button>
+      </div>
+    </div>
+    <div id="grupoDiasCartao" style="display:none;margin-top:.75rem">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap">
+        <div class="form-group" style="flex:1;min-width:140px">
+          <label for="fDiaVenc">Vencimento (dia)</label>
+          <input id="fDiaVenc" type="number" min="1" max="31" placeholder="Ex: 12"/>
+        </div>
+        <div class="form-group" style="flex:1;min-width:140px">
+          <label for="fDiaFech">Fechamento (dia)</label>
+          <input id="fDiaFech" type="number" min="1" max="31" placeholder="Ex: 5"/>
+        </div>
       </div>
     </div>
     <div style="margin-top:.75rem">

@@ -75,3 +75,9 @@ tr.section-header td {
   transition: width .4s ease;
 }
 .progress-label { font-size:.82rem; color:var(--muted); white-space:nowrap; }
+
+/* ── LINHA CARTEIRA ── */
+tr.row-carteira { display: table-row; }
+tr.row-carteira td { font-style: italic; }
+tr.row-carteira.confirmada td { opacity: .55; text-decoration: line-through; text-decoration-color: var(--muted); }
+tr.row-carteira.confirmada td:first-child { opacity: 1; text-decoration: none; }

@@ -114,3 +114,12 @@ function calcularPreviewParc(parc, valor, mesIdx, ano) {
   const anoFim = ano + Math.floor((mesIdx + parc - 1) / 12);
   return { valorParcela, mesFim, anoFim, label: MESES_PT[mesFim] + '/' + anoFim };
 }
+
+function calcularMesFatura(diaHoje, mesHoje, anoHoje, diaFechamento) {
+  if (diaHoje >= diaFechamento) {
+    const mes = mesHoje + 1 > 11 ? 0 : mesHoje + 1;
+    const ano = mesHoje + 1 > 11 ? anoHoje + 1 : anoHoje;
+    return { mes, ano };
+  }
+  return { mes: mesHoje, ano: anoHoje };
+}

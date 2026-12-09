@@ -14,10 +14,12 @@
  */
 
 (function () {
-  var APP_VERSION = '5.0.3';
+  var APP_VERSION = '5.0.5';
 
   var NOVIDADES = [
-    'Carteira agora acumula o saldo de anos anteriores automaticamente, sem necessidade de lançamento de abertura',
+    'Conferência: novo área de Carteira com saldo acumulado do mês anterior como entrada ou saída, permitindo projetar o saldo real do mês',
+    'Lançamentos: cartões com dia de vencimento e fechamento configurados ajustam automaticamente o mês, ano e vencimento ao selecionar o cartão',
+    'Configurações: campos de vencimento e fechamento de fatura disponíveis no cadastro de cartões de crédito',
   ];
 
   var CHAVE = 'novidades:v' + APP_VERSION;
@@ -97,6 +99,10 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    // Preenche a versão na nav de todas as abas
+    var vEl = document.getElementById('navVersion');
+    if (vEl) vEl.textContent = 'v' + versaoAtual();
+
     // Uma vez por sessão (não em cada troca de aba)
     try {
       if (sessionStorage.getItem('novidadesMostrada') === versaoAtual()) return;

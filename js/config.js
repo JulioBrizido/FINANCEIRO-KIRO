@@ -10,25 +10,36 @@ let catEditandoId = null;
 
 // ── CONTAS — FORM ─────────────────────────────────────────────────────────
 
+function onTipoChange() {
+  const tipo = document.getElementById('fTipo').value;
+  document.getElementById('grupoDiasCartao').style.display = tipo === 'cartao' ? 'block' : 'none';
+}
+
 function limparForm() {
   editandoId = null;
   document.getElementById('formTitle').textContent = 'Nova Conta / Cartão';
-  document.getElementById('fNome').value  = '';
-  document.getElementById('fTipo').value  = 'cartao';
-  document.getElementById('fCor').value   = '#6c63ff';
+  document.getElementById('fNome').value     = '';
+  document.getElementById('fTipo').value     = 'cartao';
+  document.getElementById('fCor').value      = '#6c63ff';
+  document.getElementById('fDiaVenc').value  = '';
+  document.getElementById('fDiaFech').value  = '';
   document.getElementById('btnCancelar').style.display = 'none';
+  onTipoChange();
 }
 
 async function salvar() {
-  const nome = document.getElementById('fNome').value.trim();
-  const tipo = document.getElementById('fTipo').value;
-  const cor  = document.getElementById('fCor').value;
+  const nome      = document.getElementById('fNome').value.trim();
+  const tipo      = document.getElementById('fTipo').value;
+  const cor       = document.getElementById('fCor').value;
+  const diaVenc   = tipo === 'cartao' ? parseInt(document.getElementById('fDiaVenc').value) || null : null;
+  const diaFech   = tipo === 'cartao' ? parseInt(document.getElementById('fDiaFech').value) || null : null;
   if (!nome) return toast('Informe o nome da conta.', true);
   const todas = await contasGetAll();
   const dup = todas.find(c => c.nome.toLowerCase() === nome.toLowerCase() && c.id !== editandoId);
   if (dup) return toast('Já existe uma conta com esse nome.', true);
-  if (editandoId !== null) { await contasUpdate({ id: editandoId, nome, tipo, cor }); toast('Conta atualizada!'); }
-  else { await contasAdd({ nome, tipo, cor }); toast('Conta adicionada!'); }
+  const dados = { nome, tipo, cor, diaVencimento: diaVenc, diaFechamento: diaFech };
+  if (editandoId !== null) { await contasUpdate({ id: editandoId, ...dados }); toast('Conta atualizada!'); }
+  else { await contasAdd(dados); toast('Conta adicionada!'); }
   limparForm();
   await renderLista();
 }
@@ -39,10 +50,13 @@ async function editar(id) {
   if (!c) return;
   editandoId = id;
   document.getElementById('formTitle').textContent = '✏️ Editar: ' + c.nome;
-  document.getElementById('fNome').value = c.nome;
-  document.getElementById('fTipo').value = c.tipo;
-  document.getElementById('fCor').value  = c.cor || '#6c63ff';
+  document.getElementById('fNome').value     = c.nome;
+  document.getElementById('fTipo').value     = c.tipo;
+  document.getElementById('fCor').value      = c.cor || '#6c63ff';
+  document.getElementById('fDiaVenc').value  = c.diaVencimento || '';
+  document.getElementById('fDiaFech').value  = c.diaFechamento || '';
   document.getElementById('btnCancelar').style.display = 'inline-block';
+  onTipoChange();
   document.querySelectorAll('.conta-item').forEach(el => el.classList.toggle('editando', parseInt(el.dataset.id) === id));
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -59,10 +73,18 @@ async function renderLista() {
   el.innerHTML = contas.map(c => {
     const label = TIPO_LABEL[c.tipo] || c.tipo;
     const cor   = c.cor || '#94a3b8';
+    let infoCartao = '';
+    if (c.tipo === 'cartao' && (c.diaVencimento || c.diaFechamento)) {
+      const partes = [];
+      if (c.diaVencimento) partes.push('Venc. dia ' + c.diaVencimento);
+      if (c.diaFechamento) partes.push('Fecha dia ' + c.diaFechamento);
+      infoCartao = '<span class="conta-dias">' + partes.join(' · ') + '</span>';
+    }
     return '<div class="conta-item" data-id="' + c.id + '">' +
       '<div class="conta-dot" style="background:' + cor + '"></div>' +
       '<span class="conta-nome">' + c.nome + '</span>' +
       '<span class="conta-tipo">' + label + '</span>' +
+      infoCartao +
       '<button class="btn-icon" title="Editar"  onclick="editar(' + c.id + ')">✏️</button>' +
       '<button class="btn-icon" title="Excluir" onclick="excluir(' + c.id + ', \'' + c.nome.replace(/'/g,"\\'") + '\')">🗑️</button>' +
     '</div>';
@@ -168,9 +190,7 @@ async function handleImportConfig(e) {
 // ── INIT ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-  const vEl = document.getElementById('navVersion');
-  if (vEl) vEl.textContent = 'v' + (window.appVersion || '5.0.3');
-  updateNavUser();
+updateNavUser();
   renderLista();
   renderCats();
 });
