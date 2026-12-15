@@ -14,12 +14,15 @@
  */
 
 (function () {
-  var APP_VERSION = '5.0.5';
+  var APP_VERSION = '5.0.7';
 
   var NOVIDADES = [
-    'Conferência: novo área de Carteira com saldo acumulado do mês anterior como entrada ou saída, permitindo projetar o saldo real do mês',
-    'Lançamentos: cartões com dia de vencimento e fechamento configurados ajustam automaticamente o mês, ano e vencimento ao selecionar o cartão',
+    'Dashboard: Novo gráfico de Orçamento mensal - Previsto vs Realizado',
+    'Configurações: campo para valor de previsão por categoria de saída',
+    'Lançamentos: Lançamento do tipo cartão de crédito ajustam automaticamente o mês, ano e dia de vencimento',
     'Configurações: campos de vencimento e fechamento de fatura disponíveis no cadastro de cartões de crédito',
+    'Conferência: Nova área de Carteira com saldo acumulado do mês anterior como entrada ou saída, permitindo projetar o saldo real do mês',
+    'Lançamentos: Opção de Previsão nos lançamentos para desconsiderar do que já foi realizado',
   ];
 
   var CHAVE = 'novidades:v' + APP_VERSION;

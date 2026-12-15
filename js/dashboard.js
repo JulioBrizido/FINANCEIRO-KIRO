@@ -94,12 +94,67 @@ function renderDashboard() {
   if (cartaoFiltro !== 'todos') filtrado = filtrado.filter(t => t.cartao === cartaoFiltro);
 
   const semCarteira = filtrado.filter(t => !carteiraNomes.has(t.cartao));
+  renderOrcamento(mesIdx, anoFiltro, cartaoFiltro);
   renderCards(semCarteira, mesIdx, anoFiltro);
   renderDonut(semCarteira);
   renderBarCartoes(mesIdx, anoFiltro);
   renderLinhas();
   renderSaldo(anoFiltro);
   renderTabela(filtrado);
+}
+
+function renderOrcamento(mesIdx, anoFiltro, cartaoFiltro) {
+  const secEl   = document.getElementById('orcamentoSection');
+  const listaEl = document.getElementById('orcamentoLista');
+  const resEl   = document.getElementById('orcamentoResumo');
+  if (!secEl || !listaEl || !resEl) return;
+
+  const catsComMeta = _cats.filter(c => (c.mov || 'saida') === 'saida' && (c.orcamentoMensal || 0) > 0);
+  if (catsComMeta.length === 0) {
+    secEl.style.display = 'none';
+    return;
+  }
+
+  let base = allTransacoes.filter(t => (t.mov || 'saida') === 'saida' && !t.isPrevisao);
+  if (mesIdx !== -1)            base = base.filter(t => t.mesIdx === mesIdx);
+  if (anoFiltro !== -1)         base = base.filter(t => (t.ano || 0) === anoFiltro);
+  if (cartaoFiltro !== 'todos') base = base.filter(t => t.cartao === cartaoFiltro);
+
+  const mesesNoFiltro = mesIdx !== -1
+    ? 1
+    : Math.max(1, new Set(allTransacoes.filter(t => anoFiltro === -1 || (t.ano || 0) === anoFiltro).map(t => t.mesIdx)).size);
+
+  const itens = catsComMeta.map(cat => {
+    const previsto = (cat.orcamentoMensal || 0) * mesesNoFiltro;
+    const realizado = base.filter(t => t.tipo === cat.nome).reduce((s, t) => s + t.valor, 0);
+    const pct = previsto > 0 ? (realizado / previsto) * 100 : 0;
+    const corBarra = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#22c55e';
+    return { nome: cat.nome, previsto, realizado, pct, corBarra };
+  }).sort((a, b) => b.pct - a.pct);
+
+  const totalPrev = itens.reduce((s, x) => s + x.previsto, 0);
+  const totalReal = itens.reduce((s, x) => s + x.realizado, 0);
+  const pctGeral  = totalPrev > 0 ? Math.round((totalReal / totalPrev) * 100) : 0;
+
+  resEl.textContent = 'Realizado (sem previsão): ' + fmt(totalReal) + ' de ' + fmt(totalPrev) + ' (' + pctGeral + '%)' +
+    (mesIdx === -1 ? ' · acumulado no período (' + mesesNoFiltro + ' ' + (mesesNoFiltro === 1 ? 'mês' : 'meses') + ')' : '');
+
+  listaEl.innerHTML = itens.map(item => {
+    const largura = Math.min(100, Math.round(item.pct * 10) / 10);
+    const diff = item.previsto - item.realizado;
+    const statusTxt = diff >= 0 ? 'Resta ' + fmt(diff) : 'Excedido em ' + fmt(Math.abs(diff));
+    return '<div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.25rem">' +
+        '<strong>' + item.nome + '</strong>' +
+        '<span>' + fmt(item.realizado) + ' / ' + fmt(item.previsto) + ' (' + Math.round(item.pct) + '%) · <span style="color:var(--muted)">' + statusTxt + '</span></span>' +
+      '</div>' +
+      '<div style="height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden">' +
+        '<div style="height:100%;width:' + largura + '%;background:' + item.corBarra + ';border-radius:999px"></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  secEl.style.display = 'block';
 }
 
 function renderCards(semCarteira, mesIdx, anoFiltro) {
@@ -160,13 +215,38 @@ function renderBarCartoes(mesIdx, anoFiltro) {
   let base = allTransacoes.filter(t => (t.mov||'saida') === 'saida' && !carteiraNomes.has(t.cartao));
   if (mesIdx !== -1)    base = base.filter(t => t.mesIdx === mesIdx);
   if (anoFiltro !== -1) base = base.filter(t => (t.ano||0) === anoFiltro);
-  const cores = CARTOES.map(n => { const c = _contas.find(x => x.nome === n); return c ? c.cor : '#94a3b8'; });
+
+  const itensComValor = CARTOES
+    .map(nome => {
+      const total = base.filter(t => t.cartao === nome).reduce((s, t) => s + t.valor, 0);
+      const conta = _contas.find(x => x.nome === nome);
+      const cor   = conta ? conta.cor : '#94a3b8';
+      return { nome, total, cor };
+    })
+    .filter(item => item.total > 0);
+
   const tema = coresTema();
   if (charts.bar) charts.bar.destroy();
   charts.bar = new Chart(document.getElementById('chartCartoes'), {
     type: 'bar',
-    data: { labels: CARTOES, datasets: [{ label: 'Total (R$)', data: CARTOES.map(c => base.filter(t => t.cartao === c).reduce((s,t) => s + t.valor, 0)), backgroundColor: cores, borderRadius: 6 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } } }, scales: { x: { ticks: { color: tema.tick }, grid: { color: tema.grid } }, y: { ticks: { color: tema.tick, callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: tema.grid } } } },
+    data: {
+      labels: itensComValor.map(i => i.nome),
+      datasets: [{
+        label: 'Total (R$)',
+        data: itensComValor.map(i => i.total),
+        backgroundColor: itensComValor.map(i => i.cor),
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } } },
+      scales: {
+        x: { ticks: { color: tema.tick }, grid: { color: tema.grid } },
+        y: { ticks: { color: tema.tick, callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: tema.grid } },
+      },
+    },
   });
 }
 
@@ -215,7 +295,11 @@ function renderTabela(filtrado) {
     const cor = corTipo(t.tipo, t.mov||'saida');
     const mov = t.mov||'saida';
     const vc  = mov === 'entrada' ? 'var(--green)' : 'var(--red)';
-    return '<tr><td>' + (mov === 'entrada' ? 'E' : 'S') + '</td><td>' + t.cartao + '</td><td>' + (t.ano||'-') + '</td><td>' + t.mes + '</td><td>' + t.descricao + '</td>' +
+    const badgePrev = t.isPrevisao
+      ? ' <span class="badge" style="background:#f59e0b22;color:#f59e0b;font-size:.7rem;margin-left:.35rem">Previsão</span>'
+      : '';
+
+    return '<tr><td>' + (mov === 'entrada' ? 'E' : 'S') + '</td><td>' + t.cartao + '</td><td>' + (t.ano||'-') + '</td><td>' + t.mes + '</td><td>' + t.descricao + badgePrev + '</td>' +
       '<td><span class="badge" style="background:' + cor + '22;color:' + cor + '">' + t.tipo + '</span></td>' +
       '<td>' + (t.venc||'-') + '</td><td style="text-align:right;font-weight:600;color:' + vc + '">' + fmt(t.valor) + '</td></tr>';
   }).join('');

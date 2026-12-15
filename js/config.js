@@ -93,13 +93,20 @@ async function renderLista() {
 
 // ── CATEGORIAS ────────────────────────────────────────────────────────────
 
+function onCatMovChange() {
+  const mov = document.getElementById('cMov').value;
+  document.getElementById('grupoCatOrcamento').style.display = mov === 'saida' ? '' : 'none';
+}
+
 function catLimparForm() {
   catEditandoId = null;
   document.getElementById('catFormTitle').textContent = 'Nova Categoria';
-  document.getElementById('cNome').value = '';
-  document.getElementById('cMov').value  = 'saida';
-  document.getElementById('cCor').value  = '#6c63ff';
+  document.getElementById('cNome').value      = '';
+  document.getElementById('cMov').value       = 'saida';
+  document.getElementById('cCor').value       = '#6c63ff';
+  document.getElementById('cOrcamento').value = '';
   document.getElementById('catBtnCancelar').style.display = 'none';
+  onCatMovChange();
   document.querySelectorAll('.conta-item[data-cat-id]').forEach(el => el.classList.remove('editando'));
 }
 
@@ -107,12 +114,41 @@ async function catSalvar() {
   const nome = document.getElementById('cNome').value.trim();
   const mov  = document.getElementById('cMov').value;
   const cor  = document.getElementById('cCor').value;
+  const orcVal = parseFloat(document.getElementById('cOrcamento').value);
+  const orcamentoMensal = (mov === 'saida' && !Number.isNaN(orcVal) && orcVal > 0)
+    ? Math.round(orcVal * 100) / 100
+    : null;
+
   if (!nome) return toast('Informe o nome da categoria.', true);
   const todas = await catsGetAll();
   const dup = todas.find(c => c.nome.toLowerCase() === nome.toLowerCase() && c.mov === mov && c.id !== catEditandoId);
   if (dup) return toast('Já existe essa categoria para ' + (mov === 'saida' ? 'Saída' : 'Entrada') + '.', true);
-  if (catEditandoId !== null) { await catsUpdate({ id: catEditandoId, nome, mov, cor }); toast('Categoria atualizada!'); }
-  else { await catsAdd({ nome, mov, cor }); toast('Categoria adicionada!'); }
+
+  const dados = { nome, mov, cor, orcamentoMensal };
+  if (catEditandoId !== null) {
+    const anterior = todas.find(c => c.id === catEditandoId);
+    const nomeAntigo = anterior ? anterior.nome : null;
+    const movAntigo  = anterior ? (anterior.mov || 'saida') : mov;
+
+    await catsUpdate({ id: catEditandoId, ...dados });
+
+    let atualizados = 0;
+    if (nomeAntigo && nomeAntigo !== nome && typeof dbGetAll === 'function' && typeof dbUpdate === 'function') {
+      const lancamentos = await dbGetAll();
+      const afetados = lancamentos.filter(t => (t.mov || 'saida') === movAntigo && t.tipo === nomeAntigo);
+      for (const t of afetados) {
+        await dbUpdate({ ...t, tipo: nome });
+        atualizados++;
+      }
+    }
+
+    toast(atualizados > 0
+      ? 'Categoria atualizada e ' + atualizados + ' lançamento' + (atualizados === 1 ? '' : 's') + ' renomeado' + (atualizados === 1 ? '' : 's') + '!'
+      : 'Categoria atualizada!');
+  } else {
+    await catsAdd(dados);
+    toast('Categoria adicionada!');
+  }
   catLimparForm();
   await renderCats();
 }
@@ -123,10 +159,12 @@ async function catEditar(id) {
   if (!c) return;
   catEditandoId = id;
   document.getElementById('catFormTitle').textContent = '✏️ Editar: ' + c.nome;
-  document.getElementById('cNome').value = c.nome;
-  document.getElementById('cMov').value  = c.mov;
-  document.getElementById('cCor').value  = c.cor || '#6c63ff';
+  document.getElementById('cNome').value      = c.nome;
+  document.getElementById('cMov').value       = c.mov;
+  document.getElementById('cCor').value       = c.cor || '#6c63ff';
+  document.getElementById('cOrcamento').value = c.orcamentoMensal ?? '';
   document.getElementById('catBtnCancelar').style.display = 'inline-block';
+  onCatMovChange();
   document.querySelectorAll('.conta-item[data-cat-id]').forEach(el => el.classList.toggle('editando', parseInt(el.dataset.catId) === id));
   document.getElementById('catFormTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -138,10 +176,22 @@ function catExcluir(id, nome) {
 
 function renderCatItem(c) {
   const cor = c.cor || '#94a3b8';
-  const nomeEsc = c.nome.replace(/'/g, "\\'");
+  const nomeEsc = String(c.nome || '').replace(/'/g, "\\'");
+  const valorNum = Number(c.orcamentoMensal);
+  const temOrc = c.mov === 'saida' && !Number.isNaN(valorNum) && valorNum > 0;
+  const valorFmt = temOrc
+    ? (typeof fmt === 'function'
+        ? fmt(valorNum)
+        : valorNum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
+    : '';
+  const badgeOrc = temOrc
+    ? '<span class="conta-dias" style="margin-left:auto;margin-right:.5rem">Meta: ' + valorFmt + '/mês</span>'
+    : '';
+
   return '<div class="conta-item" data-cat-id="' + c.id + '">' +
     '<div class="conta-dot" style="background:' + cor + '"></div>' +
     '<span class="conta-nome">' + c.nome + '</span>' +
+    badgeOrc +
     '<button class="btn-icon" title="Editar"  onclick="catEditar(' + c.id + ')">✏️</button>' +
     '<button class="btn-icon" title="Excluir" onclick="catExcluir(' + c.id + ', \'' + nomeEsc + '\')">🗑️</button>' +
   '</div>';
@@ -190,7 +240,8 @@ async function handleImportConfig(e) {
 // ── INIT ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-updateNavUser();
+  updateNavUser();
+  onCatMovChange();
   renderLista();
   renderCats();
 });

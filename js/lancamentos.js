@@ -117,6 +117,7 @@ function limparForm(manterContexto = false) {
   document.getElementById('fParc').value  = '1';
   document.getElementById('btnCancelar').style.display = 'none';
   document.getElementById('grupoParc').style.display   = 'flex';
+  document.getElementById('fPrevisao').checked = false;
 
   if (manterContexto) {
     document.getElementById('fMov').value = movAtual;
@@ -146,12 +147,13 @@ async function salvarLancamento() {
   const data   = document.getElementById('fData').value;
   const valor  = parseFloat(document.getElementById('fValor').value);
   const parc   = parseInt(document.getElementById('fParc').value) || 1;
+  const isPrevisao = document.getElementById('fPrevisao').checked;
 
   if (!desc)                return toast('Informe a descrição.', true);
   if (!valor || valor <= 0) return toast('Informe um valor válido.', true);
 
   if (editandoId !== null) {
-    await dbUpdate({ id: editandoId, mov, cartao, ano, mesIdx, mes: MESES_PT[mesIdx], descricao: desc, tipo, venc, data, valor });
+    await dbUpdate({ id: editandoId, mov, cartao, ano, mesIdx, mes: MESES_PT[mesIdx], descricao: desc, tipo, venc, data, valor, isPrevisao });
     toast('Lançamento atualizado!');
     limparForm();
     await renderTabela();
@@ -159,11 +161,14 @@ async function salvarLancamento() {
   }
 
   if (parc <= 1 || mov === 'entrada') {
-    await dbAdd({ mov, cartao, ano, mesIdx, mes: MESES_PT[mesIdx], descricao: desc, tipo, venc, data, valor });
+    await dbAdd({ mov, cartao, ano, mesIdx, mes: MESES_PT[mesIdx], descricao: desc, tipo, venc, data, valor, isPrevisao });
     toast('Lançamento salvo!');
   } else {
     const parcelas = gerarParcelas({ mov, cartao, ano, mesIdx, descricao: desc, tipo, venc, data, valor }, parc);
-    for (const p of parcelas) await dbAdd(p);
+    for (let i = 0; i < parcelas.length; i++) {
+      // Parcela 1 usa o estado do checkbox; parcelas seguintes (i > 0) nascem como previsão se o checkbox estiver marcado (ou sempre true se preferir)
+      await dbAdd({ ...parcelas[i], isPrevisao: i === 0 ? isPrevisao : true });
+    }
     toast('✅ ' + parc + ' parcelas lançadas (' + fmt(Math.round((valor / parc) * 100) / 100) + '/mês)');
   }
   limparForm(true);
@@ -188,6 +193,7 @@ async function editarLancamento(id) {
   document.getElementById('fVenc').value   = t.venc || '';
   document.getElementById('fData').value   = t.data || '';
   document.getElementById('fValor').value  = t.valor;
+  document.getElementById('fPrevisao').checked = Boolean(t.isPrevisao);
   document.getElementById('btnCancelar').style.display = 'inline-block';
   document.getElementById('grupoParc').style.display   = 'none';
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -222,10 +228,10 @@ async function renderTabela() {
   const cartaoF = document.getElementById('filtroCartao').value;
   const tipoF   = document.getElementById('filtroTipo').value;
   const busca   = document.getElementById('filtroBusca').value.toLowerCase().trim();
-
   const anosDisp = [...new Set(todos.map(t => t.ano).filter(Boolean))].sort((a,b) => b - a);
   const filtroAnoEl = document.getElementById('filtroAno');
   const anoSelecionado = filtroAnoEl.value !== '' ? filtroAnoEl.value : String(new Date().getFullYear());
+  
   filtroAnoEl.innerHTML = '<option value="-1">Todos</option>' +
     anosDisp.map(a => '<option value="' + a + '"' + (String(a) === anoSelecionado ? ' selected' : '') + '>' + a + '</option>').join('');
   if (!filtroAnoEl.value || (filtroAnoEl.value === '-1' && anoSelecionado !== '-1')) {
@@ -235,7 +241,9 @@ async function renderTabela() {
 
   let lista = filtrarLancamentos(todos, { movF, mesF, anoF, cartaoF, tipoF, busca });
   lista = ordenarLancamentos(lista, ordemCampo, ordemDir);
-
+  const prevF = document.getElementById('filtroPrevisao').value;
+  if (prevF === 'sim') lista = lista.filter(t => Boolean(t.isPrevisao));
+  if (prevF === 'nao') lista = lista.filter(t => !t.isPrevisao);
   const { entradas, saidas, saldo } = calcularTotais(lista);
   document.getElementById('summaryBar').innerHTML = [
     '<div class="summary-pill">Entradas: <strong style="color:var(--green)">' + fmt(entradas) + '</strong></div>',
@@ -255,13 +263,17 @@ async function renderTabela() {
     const icon = mov === 'entrada' ? '📥' : '📤';
     const vc   = mov === 'entrada' ? 'var(--green)' : 'var(--red)';
     const dataFmt = formatarData(t.data);
-    return '<tr data-id="' + t.id + '" data-mov="' + mov + '">' +
+    const badgePrev = t.isPrevisao
+      ? ' <span class="badge" style="background:#f59e0b22;color:#f59e0b;font-size:.7rem;margin-left:.35rem">Previsão</span>'
+      : '';
+    
+      return '<tr data-id="' + t.id + '" data-mov="' + mov + '">' +
       '<td><input type="checkbox" class="chk-linha" data-id="' + t.id + '" onchange="onCheckLinha()"/></td>' +
       '<td style="font-size:1rem">' + icon + '</td>' +
       '<td>' + t.cartao + '</td>' +
       '<td>' + (t.ano || '—') + '</td>' +
       '<td>' + t.mes + '</td>' +
-      '<td>' + t.descricao + '</td>' +
+      '<td>' + t.descricao + badgePrev + '</td>' +
       '<td><span class="badge" style="background:' + cor + '22;color:' + cor + '">' + t.tipo + '</span></td>' +
       '<td>' + (t.venc||'—') + '</td>' +
       '<td style="color:var(--muted);white-space:nowrap">' + dataFmt + '</td>' +
@@ -420,6 +432,9 @@ async function abrirEditarSelecionados() {
   const anos = [...new Set([...todos.map(t => t.ano).filter(Boolean), anoAtual, anoAtual + 1, anoAtual - 1, anoAtual - 2])].sort((a, b) => b - a);
   document.getElementById('edAno').innerHTML = anos.map(a => '<option value="' + a + '"' + (a === anoAtual ? ' selected' : '') + '>' + a + '</option>').join('');
 
+  document.getElementById('chkEdPrevisao').checked = false;
+  document.getElementById('edPrevisao').checked    = false;
+
   // Limpa campos de texto/número e os "aplicar" restantes
   ['edDescricao','edValor','edData','edVenc'].forEach(id => document.getElementById(id).value = '');
   ['chkEdConta','chkEdAno','chkEdMes','chkEdDescricao','chkEdValor','chkEdData','chkEdVenc'].forEach(id => document.getElementById(id).checked = false);
@@ -459,6 +474,7 @@ async function confirmarEditarSelecionados() {
   }
   if (marcado('chkEdData')) patch.data = valorDe('edData');
   if (marcado('chkEdVenc')) patch.venc  = valorDe('edVenc').trim();
+  if (marcado('chkEdPrevisao')) patch.isPrevisao = document.getElementById('edPrevisao').checked;
 
   if (Object.keys(patch).length === 0) return toast('Marque ao menos um campo para alterar.', true);
 
@@ -545,16 +561,18 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('filtroAno').value = anoAtual;
 
   // Filtros
-  ['filtroMov','filtroMes','filtroAno','filtroCartao','filtroTipo','filtroBusca'].forEach(id => {
+  ['filtroMov','filtroMes','filtroAno','filtroCartao','filtroTipo','filtroPrevisao','filtroBusca'].forEach(id => {
     document.getElementById(id).addEventListener('change', renderTabela);
     document.getElementById(id).addEventListener('input',  renderTabela);
   });
   document.getElementById('filtroMov').addEventListener('change', preencherFiltroTipo);
   document.getElementById('fMes').addEventListener('change', () => {
-    document.getElementById('filtroMes').value = document.getElementById('fMes').value; renderTabela();
+    document.getElementById('filtroMes').value = document.getElementById('fMes').value; 
+    renderTabela();
   });
   document.getElementById('fAno').addEventListener('change', () => {
-    document.getElementById('filtroAno').value = document.getElementById('fAno').value; renderTabela();
+    document.getElementById('filtroAno').value = document.getElementById('fAno').value; 
+    renderTabela();
   });
 
   // Preview parcelas
@@ -579,7 +597,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Versão
-updateNavUser();
+  updateNavUser();
 
   // Inicializa
   carregarContas().then(async () => {
