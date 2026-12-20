@@ -43,21 +43,26 @@ function contaNome(mov) {
   return c ? c.nome : '';
 }
 
+function aplicarVencimentoCartao() {
+  const nomeConta = document.getElementById('fCartao').value;
+  const conta = _contas.find(c => c.nome === nomeConta);
+  if (!conta || conta.tipo !== 'cartao' || !conta.diaVencimento) return;
+  document.getElementById('fVenc').value = conta.diaVencimento;
+}
+
 // ── REGRAS DE CARTÃO (vencimento / mês da fatura) ────────────────────────
 
 function aplicarRegrasCartao() {
   const nomeConta = document.getElementById('fCartao').value;
   const conta = _contas.find(c => c.nome === nomeConta);
-
-  // Sem dias configurados: não altera nada
   if (!conta || conta.tipo !== 'cartao' || !conta.diaFechamento || !conta.diaVencimento) return;
 
-  const hoje    = new Date();
+  const hoje = new Date();
   const { mes, ano } = calcularMesFatura(hoje.getDate(), hoje.getMonth(), hoje.getFullYear(), conta.diaFechamento);
 
-  document.getElementById('fMes').value  = mes;
-  document.getElementById('fAno').value  = ano;
-  document.getElementById('fVenc').value = conta.diaVencimento;
+  document.getElementById('fMes').value = mes;
+  document.getElementById('fAno').value = ano;
+  aplicarVencimentoCartao();
   atualizarPreviewParc();
 }
 
@@ -75,7 +80,9 @@ function setMov(mov) {
 
 function preencherCats(mov, valorAtual) {
   catsGetAll().then(todas => {
-    const cats = todas.filter(c => c.mov === mov);
+    const cats = todas
+      .filter(c => c.mov === mov)
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const sel  = document.getElementById('fTipo');
     sel.innerHTML = cats.map(c =>
       '<option' + (c.nome === valorAtual ? ' selected' : '') + '>' + c.nome + '</option>'
@@ -128,6 +135,8 @@ function limparForm(manterContexto = false) {
     document.getElementById('fMes').value    = mesAtual;
     document.getElementById('fAno').value    = anoAtual;
     document.getElementById('grupoParc').style.display = movAtual === 'saida' ? 'flex' : 'none';
+    if (movAtual === 'saida') 
+      aplicarVencimentoCartao();
   } else {
     setMov('saida');
     document.getElementById('fMes').value = new Date().getMonth();
@@ -417,7 +426,11 @@ async function abrirEditarSelecionados() {
   // Categoria (só faz sentido quando todos têm o mesmo movimento)
   const todasCats = await catsGetAll();
   const selCat = document.getElementById('edCategoria');
-  selCat.innerHTML = todasCats.filter(c => c.mov === mov).map(c => '<option value="' + c.nome + '">' + c.nome + '</option>').join('');
+  selCat.innerHTML = todasCats
+    .filter(c => c.mov === mov)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+    .map(c => '<option value="' + c.nome + '">' + c.nome + '</option>')
+    .join('');
   document.getElementById('chkEdCategoria').disabled = !homogeneo;
   selCat.disabled = !homogeneo;
   document.getElementById('chkEdCategoria').checked = false;
