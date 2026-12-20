@@ -1,6 +1,6 @@
 ﻿const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld('appVersion', '5.0.7')
+contextBridge.exposeInMainWorld('appVersion', '5.0.8')
 
 // Canal seguro para a aba Suporte IA chamar o Gemini via processo main
 contextBridge.exposeInMainWorld('electronIA', {

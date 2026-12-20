@@ -14,7 +14,7 @@
  */
 
 (function () {
-  var APP_VERSION = '5.0.7';
+  var APP_VERSION = '5.0.8';
 
   var NOVIDADES = [
     'Dashboard: Novo gráfico de Orçamento mensal - Previsto vs Realizado',
