@@ -66,9 +66,19 @@
         <span class="sub" id="cardCarteiraSub">saldo acumulado</span>
       </div>
     </div>
+    <div class="charts-grid full" id="orcamentoSection" style="display:none">
+      <div class="chart-card">
+        <h3>Orçamento Mensal — Previsto vs. Realizado</h3>
+        <div id="orcamentoResumo" style="font-size:.85rem;color:var(--muted);margin-bottom:.85rem"></div>
+        <div id="orcamentoLista" style="display:flex;flex-direction:column;gap:.75rem"></div>
+      </div>
+    </div>
     <div class="charts-grid">
       <div class="chart-card">
-        <h3>Gastos por Categoria</h3>
+        <div class="chart-header">
+          <h3>Gastos por Categoria (Top 10)</h3>
+          <span class="chart-sub" id="donutSub"></span>
+        </div>
         <div class="chart-wrap"><canvas id="chartDonut"></canvas></div>
       </div>
       <div class="chart-card">
@@ -78,21 +88,20 @@
     </div>
     <div class="charts-grid full">
       <div class="chart-card">
-        <h3>Evolução Mensal por Cartão</h3>
-        <div class="chart-wrap tall"><canvas id="chartLinhas"></canvas></div>
+        <h3>Entradas vs Saídas por Mês</h3>
+        <div class="chart-wrap tall"><canvas id="chartSaldo"></canvas></div>
+      </div>
+    </div> 
+    <div class="charts-grid full">
+      <div class="chart-card">
+        <h3>Total por Categoria no Período (Todas)</h3>
+        <div class="chart-wrap tall"><canvas id="chartCategoriasColunas"></canvas></div>
       </div>
     </div>
     <div class="charts-grid full">
       <div class="chart-card">
-        <h3>Entradas vs Saídas por Mês</h3>
-        <div class="chart-wrap tall"><canvas id="chartSaldo"></canvas></div>
-      </div>
-    </div>
-    <div class="charts-grid full" id="orcamentoSection" style="display:none">
-      <div class="chart-card">
-        <h3>Orçamento Mensal — Previsto vs. Realizado</h3>
-        <div id="orcamentoResumo" style="font-size:.85rem;color:var(--muted);margin-bottom:.85rem"></div>
-        <div id="orcamentoLista" style="display:flex;flex-direction:column;gap:.75rem"></div>
+        <h3>Evolução Mensal por Cartão</h3>
+        <div class="chart-wrap tall"><canvas id="chartLinhas"></canvas></div>
       </div>
     </div>
     <div class="table-card">

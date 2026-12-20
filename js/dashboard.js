@@ -98,6 +98,7 @@ function renderDashboard() {
   renderCards(semCarteira, mesIdx, anoFiltro);
   renderDonut(semCarteira);
   renderBarCartoes(mesIdx, anoFiltro);
+  renderColunasCategorias(semCarteira);
   renderLinhas();
   renderSaldo(anoFiltro);
   renderTabela(filtrado);
@@ -130,7 +131,14 @@ function renderOrcamento(mesIdx, anoFiltro, cartaoFiltro) {
     const pct = previsto > 0 ? (realizado / previsto) * 100 : 0;
     const corBarra = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#22c55e';
     return { nome: cat.nome, previsto, realizado, pct, corBarra };
-  }).sort((a, b) => b.pct - a.pct);
+  })
+    .filter(item => item.realizado > 0)
+    .sort((a, b) => b.pct - a.pct);
+
+  if (itens.length === 0) {
+    secEl.style.display = 'none';
+    return;
+  }
 
   const totalPrev = itens.reduce((s, x) => s + x.previsto, 0);
   const totalReal = itens.reduce((s, x) => s + x.realizado, 0);
@@ -199,15 +207,76 @@ function calcularCarteira(mesIdx, anoFiltro) {
 }
 
 function renderDonut(semCarteira) {
+  const saidas = semCarteira.filter(t => (t.mov || 'saida') === 'saida');
   const porTipo = {};
-  semCarteira.filter(t => (t.mov||'saida') === 'saida').forEach(t => { porTipo[t.tipo] = (porTipo[t.tipo]||0) + t.valor; });
-  const sorted = Object.entries(porTipo).sort((a,b) => b[1] - a[1]);
+  saidas.forEach(t => {
+    porTipo[t.tipo] = (porTipo[t.tipo] || 0) + t.valor;
+  });
+
+  const totalGeral = saidas.reduce((acc, t) => acc + t.valor, 0);
+  const top10 = Object.entries(porTipo)
+    .filter(([, valor]) => valor > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10);
+
+  const labels = top10.map(([nome]) => nome);
+  const valores = top10.map(([, valor]) => valor);
+  const cores = top10.map(([nome]) => corTipo(nome, 'saida'));
   const tema = coresTema();
+
+  const formatPct = valor => {
+    if (!totalGeral) return '0,0%';
+    return ((valor / totalGeral) * 100).toLocaleString('pt-BR', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }) + '%';
+  };
+
   if (charts.donut) charts.donut.destroy();
+
   charts.donut = new Chart(document.getElementById('chartDonut'), {
     type: 'doughnut',
-    data: { labels: sorted.map(e => e[0]), datasets: [{ data: sorted.map(e => e[1]), backgroundColor: sorted.map(e => corTipo(e[0], 'saida')), borderWidth: 2, borderColor: tema.border }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: tema.legend, font: { size: 12 }, padding: 12 } }, tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmt(ctx.raw) } } } },
+    data: {
+      labels,
+      datasets: [{
+        data: valores,
+        backgroundColor: cores,
+        borderWidth: 2,
+        borderColor: tema.border,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            color: tema.legend,
+            font: { size: 12 },
+            padding: 12,
+            generateLabels(chart) {
+              const baseLabels = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+              return baseLabels.map((item, idx) => {
+                const valor = valores[idx] ?? 0;
+                return {
+                  ...item,
+                  text: `${labels[idx]} (${formatPct(valor)})`,
+                };
+              });
+            },
+          },
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const valor = Number(ctx.raw) || 0;
+              return ` ${ctx.label}: ${fmt(valor)} (${formatPct(valor)})`;
+            },
+          },
+        },
+      },
+    },
   });
 }
 
@@ -245,6 +314,74 @@ function renderBarCartoes(mesIdx, anoFiltro) {
       scales: {
         x: { ticks: { color: tema.tick }, grid: { color: tema.grid } },
         y: { ticks: { color: tema.tick, callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: tema.grid } },
+      },
+    },
+  });
+}
+
+function renderColunasCategorias(semCarteira) {
+  const saidas = semCarteira.filter(t => (t.mov || 'saida') === 'saida');
+  const porTipo = {};
+  saidas.forEach(t => {
+    porTipo[t.tipo] = (porTipo[t.tipo] || 0) + t.valor;
+  });
+
+  // Apenas categorias com valor > 0, ordenadas da maior para a menor
+  const itens = Object.entries(porTipo)
+    .filter(([, total]) => total > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([nome, total]) => ({
+      nome,
+      total,
+      cor: corTipo(nome, 'saida'),
+    }));
+
+  const canvas = document.getElementById('chartCategoriasColunas');
+  const wrap = canvas.parentElement;
+  if (wrap) {
+    wrap.style.height = Math.max(320, itens.length * 26) + 'px';
+  }
+
+  const tema = coresTema();
+  if (charts.categoriasColunas) charts.categoriasColunas.destroy();
+  charts.categoriasColunas = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: itens.map(i => i.nome),
+      datasets: [{
+        label: 'Total (R$)',
+        data: itens.map(i => i.total),
+        backgroundColor: itens.map(i => i.cor),
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ' ' + fmt(ctx.raw),
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: {
+            color: tema.tick,
+            callback: v => 'R$ ' + v.toLocaleString('pt-BR'),
+          },
+          grid: { color: tema.grid },
+        },
+        y: {
+          ticks: {
+            color: tema.tick,
+            autoSkip: false,
+          },
+          grid: { color: tema.grid },
+        },
       },
     },
   });
