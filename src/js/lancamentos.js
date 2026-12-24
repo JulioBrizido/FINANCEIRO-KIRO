@@ -84,9 +84,15 @@ function preencherCats(mov, valorAtual) {
       .filter(c => c.mov === mov)
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const sel  = document.getElementById('fTipo');
+    // Qual categoria fica selecionada: a passada por parâmetro, senão a primeira da lista
+    let valorSelecionado = valorAtual && cats.some(c => c.nome === valorAtual)
+      ? valorAtual
+      : (cats[0] ? cats[0].nome : '');
     sel.innerHTML = cats.map(c =>
-      '<option' + (c.nome === valorAtual ? ' selected' : '') + '>' + c.nome + '</option>'
+      '<option value="' + c.nome + '"' + (c.nome === valorSelecionado ? ' selected' : '') + '>' + c.nome + '</option>'
     ).join('');
+    // Força o valor do select (garante exibição correta mesmo sem clique do usuário)
+    sel.value = valorSelecionado;
   });
 }
 

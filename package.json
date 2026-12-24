@@ -2,9 +2,9 @@
   "name": "financeiro-facil",
   "version": "5.0.8",
   "description": "Sistema de controle financeiro pessoal (web multi-usuário)",
-  "main": "main.js",
+  "main": "src/main.js",
   "scripts": {
-    "web": "node server/index.js",
+    "web": "node src/server/index.js",
     "start": "electron .",
     "dist": "electron-builder --win portable",
     "dist-installer": "electron-builder --win nsis",
@@ -18,18 +18,14 @@
       "output": "dist"
     },
     "files": [
-      "main.js",
-      "preload.js",
-      "index.html",
-      "dashboard.html",
-      "config.html",
-      "conferencia.html",
-      "ia.html",
-      "db.js",
+      "src/main.js",
+      "src/preload.js",
+      "src/html/**/*",
+      "src/js/db.js",
+      "src/js/**/*",
       "icon.png",
       "icon.ico",
-      "css/**/*",
-      "js/**/*"
+      "src/css/**/*"
     ],
     "win": {
       "target": [

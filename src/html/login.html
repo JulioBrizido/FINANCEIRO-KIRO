@@ -4,15 +4,15 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Financeiro Fácil — Entrar</title>
-  <link rel="stylesheet" href="css/base.css"/>
-  <link rel="stylesheet" href="css/login.css"/>
+  <link rel="stylesheet" href="../css/base.css"/>
+  <link rel="stylesheet" href="../css/login.css"/>
 </head>
 <body>
 
 <div class="login-wrap">
   <div class="login-card">
     <div class="login-logo">
-      <img src="icon.png" alt="" style="height:48px;width:48px;object-fit:contain;border-radius:10px"/>
+      <img src="../../icon.png" alt="" style="height:48px;width:48px;object-fit:contain;border-radius:10px"/>
     </div>
     <h1>Financeiro Fácil</h1>
 
@@ -60,11 +60,11 @@
   </div>
 </div>
 
-<script src="js/theme.js"></script>
-<script src="js/auth.js"></script>
+<script src="../js/theme.js"></script>
+<script src="../js/auth.js"></script>
 <script>
   // Se já estiver logado, vai direto para lançamentos
-  if (getToken()) window.location.href = 'index.html';
+  if (getToken()) window.location.href = '../html/index.html';
 
   function switchTab(tab) {
     document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
@@ -102,7 +102,7 @@
 
       setToken(data.token);
       setUser(data.user);
-      window.location.href = 'index.html';
+      window.location.href = '../html/index.html';
     } catch (err) {
       showMsg(err.message, true);
       btn.disabled = false; btn.textContent = 'Entrar';
@@ -135,7 +135,7 @@
 
       setToken(data.token);
       setUser(data.user);
-      window.location.href = 'index.html';
+      window.location.href = '../html/index.html';
     } catch (err) {
       showMsg(err.message, true);
       btn.disabled = false; btn.textContent = 'Criar conta';

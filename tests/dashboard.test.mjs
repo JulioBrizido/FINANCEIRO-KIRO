@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcularSaldoCarteira } from '../js/utils.js';
+import { calcularSaldoCarteira } from '../src/js/utils.js';
 
 // Fixture base — transações de 2026
 const transacoes = [

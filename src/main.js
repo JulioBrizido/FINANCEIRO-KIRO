@@ -89,7 +89,7 @@ function createWindow() {
   mainWindow.maximize()
 
   // Carrega o index.html local
-  mainWindow.loadFile('index.html')
+  mainWindow.loadFile(path.join(__dirname, 'html', 'index.html'))
 
   // DevTools desativadas no executável (produção)
   if (!app.isPackaged) {

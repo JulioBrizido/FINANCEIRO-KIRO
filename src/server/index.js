@@ -1,7 +1,7 @@
 /**
  * index.js — servidor Express que serve a API e os arquivos estáticos.
  *
- * Inicia com:  node server/index.js
+ * Inicia com:  node src/server/index.js
  * Porta padrão: 3000  (alterar via variável PORT)
  */
 
@@ -43,11 +43,11 @@ const root = path.join(__dirname, '..');
 
 app.use('/css', express.static(path.join(root, 'css')));
 app.use('/js', express.static(path.join(root, 'js')));
-app.use(express.static(root, { index: false }));
+app.use(express.static(path.join(root, 'html'), { index: false }));
 
 // Páginas HTML — login.html é a rota raiz
-app.get('/', (req, res) => res.sendFile(path.join(root, 'login.html')));
-app.get('/login.html', (req, res) => res.sendFile(path.join(root, 'login.html')));
+app.get('/', (req, res) => res.sendFile(path.join(root, 'html', 'login.html')));
+app.get('/login.html', (req, res) => res.sendFile(path.join(root, 'html', 'login.html')));
 
 // ── STARTUP ───────────────────────────────────────────────────────────────
 

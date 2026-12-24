@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcularPreviewParc } from '../js/utils.js';
+import { calcularPreviewParc } from '../src/js/utils.js';
 
 describe('calcularPreviewParc', () => {
   it('retorna null para 1 parcela', () => {

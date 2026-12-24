@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcularMesFatura } from '../js/utils.js';
+import { calcularMesFatura } from '../src/js/utils.js';
 
 describe('calcularMesFatura', () => {
   it('fatura atual quando dia anterior ao fechamento', () => {

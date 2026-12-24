@@ -1,11 +1,9 @@
-/Financeiro - 2026.csv
-/Financeiro - Bradesco.csv
-/Financeiro - Itaú.csv
-/Financeiro - Nubank.csv
+/database/*.csv
 /generate-ico.js
 /FinanceiroFacil.jfif
 /ControleFinanceiro.png
 /Backup/
 /data/
+/src/data/
 node_modules/
 dist/

@@ -7,7 +7,7 @@ import {
   filtrarLancamentos,
   ordenarLancamentos,
   calcularTotais,
-} from '../js/utils.js';
+} from '../src/js/utils.js';
 
 // ── fmt ───────────────────────────────────────────────────────────────────
 
